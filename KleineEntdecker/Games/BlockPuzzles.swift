@@ -189,8 +189,13 @@ enum BlockPuzzles {
         return BlockPuzzle(figure: figure, fixed: fixed, holes: holes, pieces: pieces.shuffled())
     }
 
-    /// Schneidet zufällig Tetris-Steine aus der Figur aus – möglichst lauter verschiedene Formen.
+    /// Schneidet zufällig Tetris-Steine aus der Figur aus – möglichst lauter verschiedene Formen und
+    /// so, dass sich zwei Lücken nicht berühren (sonst verschwimmen sie zu einem großen Loch).
     static func carveHoles(in cells: Set<GridCell>, count: Int) -> [BlockHole]? {
+        carveHoles(in: cells, count: count, separated: true) ?? carveHoles(in: cells, count: count, separated: false)
+    }
+
+    private static func carveHoles(in cells: Set<GridCell>, count: Int, separated: Bool) -> [BlockHole]? {
         let placements: [(type: Tetromino, cells: Set<GridCell>)] = Tetromino.allCases.flatMap { type in
             type.shape.allRotations.flatMap { shape in
                 cells.compactMap { origin -> (type: Tetromino, cells: Set<GridCell>)? in
@@ -199,17 +204,22 @@ enum BlockPuzzles {
                 }
             }
         }
-        for _ in 0..<300 {
+        for _ in 0..<(separated ? 200 : 300) {
             var available = cells
+            var touching = Set<GridCell>()
             var used: Set<Tetromino> = []
             var holes: [BlockHole] = []
             for _ in 0..<count {
-                let possible = placements.filter { $0.cells.isSubset(of: available) }
+                let possible = placements.filter { $0.cells.isSubset(of: available) && (!separated || $0.cells.isDisjoint(with: touching)) }
                 let fresh = possible.filter { !used.contains($0.type) }
                 guard let choice = (fresh.isEmpty ? possible : fresh).randomElement() else { break }
                 holes.append(BlockHole(cells: choice.cells))
                 used.insert(choice.type)
                 available.subtract(choice.cells)
+                for cell in choice.cells {
+                    touching.formUnion([GridCell(x: cell.x + 1, y: cell.y), GridCell(x: cell.x - 1, y: cell.y),
+                                        GridCell(x: cell.x, y: cell.y + 1), GridCell(x: cell.x, y: cell.y - 1)])
+                }
             }
             if holes.count == count { return holes }
         }
