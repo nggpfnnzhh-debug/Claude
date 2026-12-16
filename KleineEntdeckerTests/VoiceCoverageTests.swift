@@ -57,6 +57,7 @@ final class VoiceCoverageTests: XCTestCase {
         texts += NumberBuilder.allTexts
         texts += Stories.allTexts
         texts += AdventCalendar.allTexts
+        texts += BlockPuzzles.allTexts
         return texts
     }
 

@@ -84,17 +84,29 @@ struct HomeView: View {
     /// so gehen beide Bereiche ohne einzelne Kachel in der letzten Reihe auf.
     private func gameGrid(_ games: [Game]) -> some View {
         let count = scale > 1 ? (games.count % 4 == 0 ? 4 : 3) : 2
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 20 * scale), count: count), spacing: 20 * scale) {
-            ForEach(games) { game in
-                Button {
-                    onSelect(game)
-                } label: {
-                    GameTile(game: game)
+        // Bliebe in der letzten Reihe eine Kachel allein, bekommt sie die ganze Breite.
+        let lonely = games.count % count == 1 ? games.last : nil
+        let gridGames = lonely == nil ? games : Array(games.dropLast())
+        return VStack(spacing: 20 * scale) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 20 * scale), count: count), spacing: 20 * scale) {
+                ForEach(gridGames) { game in
+                    gameButton(game)
                 }
-                .buttonStyle(BouncyButtonStyle())
-                .accessibilityLabel(game.title)
+            }
+            if let lonely {
+                gameButton(lonely)
             }
         }
+    }
+
+    private func gameButton(_ game: Game) -> some View {
+        Button {
+            onSelect(game)
+        } label: {
+            GameTile(game: game)
+        }
+        .buttonStyle(BouncyButtonStyle())
+        .accessibilityLabel(game.title)
     }
 
     /// Kopfzeile in zwei Reihen, damit auch auf kleinen iPhones nichts gequetscht wird:

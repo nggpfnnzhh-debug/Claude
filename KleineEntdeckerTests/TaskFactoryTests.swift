@@ -5,7 +5,7 @@ import XCTest
 
 final class TaskFactoryTests: XCTestCase {
     /// Spiele mit eigener Ansicht (Memory, Zahlen bauen, Bildergeschichten) haben eigene Tests.
-    private let quizGames = Game.allCases.filter { ![.memory, .buildNumbers, .story].contains($0) }
+    private let quizGames = Game.allCases.filter { ![.memory, .buildNumbers, .story, .blocks].contains($0) }
 
     func testEveryTaskHasExactlyOneCorrectAndUniqueChoices() {
         for game in quizGames {

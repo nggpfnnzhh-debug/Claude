@@ -186,6 +186,14 @@ def advent_sentences():
     return s
 
 
+# Huhus Bausteine (BlockPuzzles.swift)
+BLOCK_TEXTS = ["Füll die Lücken mit den Bausteinen!", "Ein Baustein passt nirgends!", "Passt!",
+               "Dreh den Baustein! Tipp ihn an.", "Der passt hier nicht. Probier einen anderen!",
+               "Zieh die Bausteine in die Lücken. Tipp drauf, dann drehen sie sich!",
+               "Ein Haus!", "Ein Baum!", "Eine Rakete!", "Ein Herz!", "Ein Schiff!", "Ein Pilz!", "Eine Burg!",
+               "Ein Auto!", "Eine Katze!", "Ein Fisch!", "Ein Tannenbaum!", "Ein Schneemann!", "Eine Eule!"]
+
+
 def new_games_sentences():
     s = list(MISSING_NUMBER) + list(STORY_TEXTS) + list(MORE_LESS_TEXTS)
     s += [f"Wo ist {a}?" for a in POSITION_ANIMALS]
@@ -289,6 +297,7 @@ def all_sentences():
     s += number_builder_sentences()
     s += new_games_sentences()
     s += [x for t in advent_sentences() for x in split_sentences(t)]
+    s += [x for t in BLOCK_TEXTS for x in split_sentences(t)]
     return list(dict.fromkeys(s))  # Reihenfolge erhalten, Dubletten entfernen
 
 
