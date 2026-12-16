@@ -58,6 +58,7 @@ final class VoiceCoverageTests: XCTestCase {
         texts += Stories.allTexts
         texts += AdventCalendar.allTexts
         texts += BlockPuzzles.allTexts
+        texts += [HuhuTip.intro, HuhuTip.thanks] + Game.allCases.map(HuhuTip.suggestion)
         return texts
     }
 

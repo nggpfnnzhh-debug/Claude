@@ -14,6 +14,8 @@ final class ProgressStore: ObservableObject {
     @Published private(set) var stars: [String: Int]
     @Published private(set) var levels: [String: Int]
     @Published private(set) var results: [String: [RoundResult]]
+    /// Wann jedes Spiel zuletzt geöffnet wurde (für „Huhus Tipp“ und den Elternbereich).
+    @Published private(set) var lastPlayed: [String: Date]
 
     /// So viele Runden fließen in Stufe und Fördertipps ein.
     static let rememberedRounds = 5
@@ -24,6 +26,7 @@ final class ProgressStore: ObservableObject {
     private let starsKey = "starsByGame"
     private let levelsKey = "levelsByGame"
     private let resultsKey = "resultsByGame"
+    private let lastPlayedKey = "lastPlayedByGame"
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -35,6 +38,22 @@ final class ProgressStore: ObservableObject {
         } else {
             results = [:]
         }
+        let timestamps = defaults.dictionary(forKey: lastPlayedKey) as? [String: Double] ?? [:]
+        lastPlayed = timestamps.mapValues { Date(timeIntervalSince1970: $0) }
+    }
+
+    func lastPlayed(_ game: Game) -> Date? {
+        lastPlayed[game.rawValue]
+    }
+
+    /// Das zuletzt geöffnete Spiel.
+    var mostRecentGame: Game? {
+        lastPlayed.max { $0.value < $1.value }.flatMap { Game(rawValue: $0.key) }
+    }
+
+    func markPlayed(_ game: Game, at date: Date = Date()) {
+        lastPlayed[game.rawValue] = date
+        defaults.set(lastPlayed.mapValues(\.timeIntervalSince1970), forKey: lastPlayedKey)
     }
 
     var totalStars: Int { stars.values.reduce(0, +) }
@@ -87,6 +106,8 @@ final class ProgressStore: ObservableObject {
         stars = [:]
         levels = [:]
         results = [:]
+        lastPlayed = [:]
+        defaults.removeObject(forKey: lastPlayedKey)
         defaults.removeObject(forKey: starsKey)
         defaults.removeObject(forKey: levelsKey)
         defaults.removeObject(forKey: resultsKey)
