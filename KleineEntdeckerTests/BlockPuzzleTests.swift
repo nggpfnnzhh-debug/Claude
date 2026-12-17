@@ -10,7 +10,7 @@ final class BlockPuzzleTests: XCTestCase {
                     guard let puzzle = BlockPuzzles.make(figure: figure, level: level) else {
                         return XCTFail("\(figure.name) Stufe \(level) nicht lösbar")
                     }
-                    XCTAssertEqual(puzzle.holes.count, [2, 3, 4][level])
+                    XCTAssertEqual(puzzle.holes.count, BlockPuzzles.level(level).pieces)
                     // Lücken + fester Teil ergeben genau die Figur, ohne Überschneidung.
                     var all = puzzle.fixed
                     for hole in puzzle.holes {
@@ -24,8 +24,19 @@ final class BlockPuzzleTests: XCTestCase {
         }
     }
 
+    func testHigherLevelsAlwaysFillARound() {
+        XCTAssertEqual(Game.blocks.maxLevel, BlockPuzzles.levels.count - 1)
+        for level in 0...Game.blocks.maxLevel {
+            for _ in 0..<5 {
+                let round = BlockPuzzles.round(level: level)
+                XCTAssertEqual(round.count, BlockPuzzles.puzzlesPerRound, "Stufe \(level)")
+                XCTAssertTrue(round.allSatisfy { $0.holes.count == BlockPuzzles.level(level).pieces })
+            }
+        }
+    }
+
     func testEveryHoleHasAMatchingPiece() {
-        for level in 0...2 {
+        for level in 0...Game.blocks.maxLevel {
             for puzzle in BlockPuzzles.round(level: level) {
                 let fitting = puzzle.pieces.filter(\.fitsSomewhere)
                 XCTAssertEqual(fitting.count, puzzle.holes.count)
@@ -36,7 +47,7 @@ final class BlockPuzzleTests: XCTestCase {
                     // Stufe 0: Steine liegen schon richtig.
                     XCTAssertTrue(fitting.allSatisfy { piece in puzzle.holes.contains { $0.shape == piece.shape } })
                 }
-                if level == 2 {
+                if BlockPuzzles.level(level).extraPiece {
                     let extra = puzzle.pieces.filter { !$0.fitsSomewhere }
                     XCTAssertEqual(extra.count, 1)
                     for hole in puzzle.holes {

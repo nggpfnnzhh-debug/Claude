@@ -50,7 +50,7 @@ struct BlockPuzzleView: View {
                         board(puzzle, cell: cell)
                             .id(puzzle.id)
                         Spacer(minLength: 0)
-                        tray(puzzle, cell: cell * trayFactor)
+                        tray(puzzle, boardCell: cell, width: proxy.size.width)
                             .tapArea(active: index == 0 && showTapArea, tint: game.tint)
                         Spacer(minLength: 0)
                     }
@@ -147,9 +147,12 @@ struct BlockPuzzleView: View {
 
     // MARK: - Steine
 
-    private func tray(_ puzzle: BlockPuzzle, cell: CGFloat) -> some View {
+    private func tray(_ puzzle: BlockPuzzle, boardCell: CGFloat, width: CGFloat) -> some View {
         let open = puzzle.pieces.filter { !placed.values.contains($0.id) }
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: min(3, max(open.count, 1)))
+        // Bis zu sieben Steine: ab fünf in vier Spalten und kleiner, damit alles auf den Bildschirm passt.
+        let columnCount = puzzle.pieces.count > 4 ? 4 : min(3, max(puzzle.pieces.count, 1))
+        let cell = min(boardCell * trayFactor, (width - 10 * CGFloat(columnCount - 1) - 12 * CGFloat(columnCount)) / CGFloat(4 * columnCount))
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: columnCount)
         return LazyVGrid(columns: columns, spacing: 14) {
             ForEach(open) { piece in
                 let shape = piece.base.rotated(rotations[piece.id] ?? piece.rotation)
@@ -160,7 +163,7 @@ struct BlockPuzzleView: View {
                         RoundedRectangle(cornerRadius: 10)
                             .stroke(hint?.piece == piece.id ? Color.yellow : Color.clear, lineWidth: 4)
                     )
-                    .scaleEffect(isDragging ? 1 / trayFactor : 1)
+                    .scaleEffect(isDragging ? boardCell / cell : 1)
                     .offset(isDragging ? dragOffset : .zero)
                     .zIndex(isDragging ? 1 : 0)
                     .frame(height: cell * 4 + 12)
@@ -210,7 +213,7 @@ struct BlockPuzzleView: View {
 
     private func instruction(for puzzleIndex: Int) -> String {
         var text = BlockPuzzles.instruction
-        if level >= 2 { text += " \(BlockPuzzles.oddOneOut)" }
+        if BlockPuzzles.level(level).extraPiece { text += " \(BlockPuzzles.oddOneOut)" }
         if puzzleIndex == 0, let tapHint = game.tapHint { text += " \(tapHint)" }
         return text
     }

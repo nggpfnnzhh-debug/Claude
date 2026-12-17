@@ -18,7 +18,10 @@ enum Game: String, CaseIterable, Identifiable {
     }
 
     /// Höchste Schwierigkeitsstufe (0 = leicht). Die App passt die Stufe automatisch an.
-    var maxLevel: Int { 2 }
+    var maxLevel: Int {
+        // Bausteine wachsen länger mit: von 2 Steinen bis 6 Steine mit sich berührenden Lücken.
+        self == .blocks ? BlockPuzzles.levels.count - 1 : 2
+    }
 
     var title: String {
         switch self {
@@ -113,7 +116,7 @@ enum Game: String, CaseIterable, Identifiable {
         case .patterns:
             return "Regelmäßigkeiten erkennen und fortsetzen – eine Grundlage für mathematisches und logisches Denken."
         case .blocks:
-            return "Formen drehen und einpassen – wie Tetris, aber ohne Zeitdruck und ohne „Game over“. Ihr Kind trainiert räumliches Vorstellungsvermögen (mentale Rotation) und das Zusammenspiel von Teil und Ganzem. Erst zwei Steine in passender Lage, dann muss gedreht werden, zuletzt bleibt ein Stein übrig, der nirgends passt."
+            return "Formen drehen und einpassen – wie Tetris, aber ohne Zeitdruck und ohne „Game over“. Ihr Kind trainiert räumliches Vorstellungsvermögen (mentale Rotation) und das Zusammenspiel von Teil und Ganzem. In sechs Stufen: von zwei Steinen in passender Lage über Drehen und einen Stein, der nirgends passt, bis zu sechs Steinen, deren Lücken sich berühren."
         case .memory:
             return "Konzentration und visuelles Gedächtnis trainieren, Tiernamen festigen."
         case .moreLess:

@@ -147,40 +147,72 @@ enum BlockPuzzles {
     private static let pieceColors: [Color] = [
         Color(red: 0.95, green: 0.35, blue: 0.35), Color(red: 0.25, green: 0.55, blue: 0.95),
         Color(red: 0.98, green: 0.75, blue: 0.15), Color(red: 0.30, green: 0.75, blue: 0.40),
-        Color(red: 0.65, green: 0.40, blue: 0.90),
+        Color(red: 0.65, green: 0.40, blue: 0.90), Color(red: 0.98, green: 0.55, blue: 0.20),
+        Color(red: 0.15, green: 0.70, blue: 0.70),
     ]
 
-    /// Stufe 0: zwei Steine, schon richtig gedreht. Stufe 1: drei Steine, einer muss gedreht werden.
-    /// Stufe 2: vier Steine, beliebig gedreht, dazu einer, der nirgends passt.
-    static func round(level: Int) -> [BlockPuzzle] {
-        Array(figures.shuffled().prefix(puzzlesPerRound)).compactMap { make(figure: $0, level: level) }
+    /// Schwierigkeitsstufen – die App steigert sie automatisch, wenn es gut klappt.
+    struct Level {
+        enum Rotation { case none, one, all }
+        let pieces: Int
+        let rotation: Rotation
+        /// Ein zusätzlicher Stein, der nirgends passt.
+        let extraPiece: Bool
+        /// Lücken möglichst getrennt halten. Auf der höchsten Stufe dürfen sie sich berühren –
+        /// dann muss das Kind selbst herausfinden, wie die große Lücke aufgeteilt ist.
+        let separated: Bool
     }
 
-    static func make(figure: BlockFigure, level: Int) -> BlockPuzzle? {
-        let holeCount = [2, 3, 4][min(max(level, 0), 2)]
-        guard let holes = carveHoles(in: figure.cells, count: holeCount) else { return nil }
+    static let levels: [Level] = [
+        Level(pieces: 2, rotation: .none, extraPiece: false, separated: true),
+        Level(pieces: 3, rotation: .one, extraPiece: false, separated: true),
+        Level(pieces: 4, rotation: .all, extraPiece: false, separated: true),
+        Level(pieces: 4, rotation: .all, extraPiece: true, separated: true),
+        Level(pieces: 5, rotation: .all, extraPiece: true, separated: true),
+        Level(pieces: 6, rotation: .all, extraPiece: true, separated: false),
+    ]
+
+    static func level(_ index: Int) -> Level {
+        levels[min(max(index, 0), levels.count - 1)]
+    }
+
+    static func round(level: Int) -> [BlockPuzzle] {
+        // Große Stufen passen nicht in jede Figur – dann einfach die nächste nehmen.
+        var puzzles: [BlockPuzzle] = []
+        for figure in figures.shuffled() where puzzles.count < puzzlesPerRound {
+            if let puzzle = make(figure: figure, level: level) { puzzles.append(puzzle) }
+        }
+        return puzzles
+    }
+
+    static func make(figure: BlockFigure, level levelIndex: Int) -> BlockPuzzle? {
+        let level = level(levelIndex)
+        guard let holes = carveHoles(in: figure.cells, count: level.pieces, preferSeparated: level.separated) else { return nil }
         let colors = pieceColors.shuffled()
 
         var pieces = holes.enumerated().map { index, hole in
             BlockPiece(base: hole.shape, rotation: 0, color: colors[index % colors.count], fitsSomewhere: true)
         }
-        switch level {
-        case 0:
+        switch level.rotation {
+        case .none:
             break
-        case 1:
+        case .one:
             // Genau ein Stein muss gedreht werden – einer, bei dem man die Drehung auch sieht.
             if let index = pieces.indices.filter({ pieces[$0].base.allRotations.count > 1 }).randomElement() {
                 let turns = pieces[index].base.allRotations.count == 2 ? 1 : Int.random(in: 1...3)
                 pieces[index].rotation = turns
             }
-        default:
+        case .all:
             for index in pieces.indices { pieces[index].rotation = Int.random(in: 0...3) }
+        }
+        if level.extraPiece {
             let holeShapes = holes.map(\.shape)
             let others = Tetromino.allCases.map(\.shape).filter { candidate in
                 !holeShapes.contains { $0.matchesWhenRotated(candidate) }
             }
             if let extra = others.randomElement() {
-                pieces.append(BlockPiece(base: extra, rotation: Int.random(in: 0...3), color: colors[4 % colors.count], fitsSomewhere: false))
+                pieces.append(BlockPiece(base: extra, rotation: Int.random(in: 0...3),
+                                         color: colors[pieces.count % colors.count], fitsSomewhere: false))
             }
         }
 
@@ -191,8 +223,9 @@ enum BlockPuzzles {
 
     /// Schneidet zufällig Tetris-Steine aus der Figur aus – möglichst lauter verschiedene Formen und
     /// so, dass sich zwei Lücken nicht berühren (sonst verschwimmen sie zu einem großen Loch).
-    static func carveHoles(in cells: Set<GridCell>, count: Int) -> [BlockHole]? {
-        carveHoles(in: cells, count: count, separated: true) ?? carveHoles(in: cells, count: count, separated: false)
+    static func carveHoles(in cells: Set<GridCell>, count: Int, preferSeparated: Bool = true) -> [BlockHole]? {
+        if preferSeparated, let holes = carveHoles(in: cells, count: count, separated: true) { return holes }
+        return carveHoles(in: cells, count: count, separated: false)
     }
 
     private static func carveHoles(in cells: Set<GridCell>, count: Int, separated: Bool) -> [BlockHole]? {
@@ -204,7 +237,7 @@ enum BlockPuzzles {
                 }
             }
         }
-        for _ in 0..<(separated ? 200 : 300) {
+        for _ in 0..<(separated ? 80 : 150) {
             var available = cells
             var touching = Set<GridCell>()
             var used: Set<Tetromino> = []
