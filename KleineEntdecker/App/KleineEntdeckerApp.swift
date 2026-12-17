@@ -65,5 +65,13 @@ struct RootView: View {
         .onChange(of: breakMinutes) { _ in
             activeSeconds = 0
         }
+        .onChange(of: scenePhase) { phase in
+            switch phase {
+            case .active: Speaker.shared.takeOverAudio()
+            case .background: Speaker.shared.releaseAudio()
+            default: break
+            }
+        }
+        .onAppear { Speaker.shared.takeOverAudio() }
     }
 }

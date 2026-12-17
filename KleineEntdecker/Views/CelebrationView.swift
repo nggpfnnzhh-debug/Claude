@@ -44,7 +44,14 @@ struct CelebrationView: View {
         .onAppear {
             withAnimation(.spring(response: 0.6, dampingFraction: 0.5)) { appear = true }
             let praise = ChildProfile.currentRecordedSpokenName.map(Lines.celebration) ?? Lines.celebrationPlain
-            Speaker.shared.say("\(praise) \(Lines.celebrationStar)", interrupt: false)
+            var text = "\(praise) \(Lines.celebrationStar)"
+            if HuhuTip.playingTip {
+                // Nur einmal bedanken; danach gilt der Tipp für heute als erledigt.
+                text += " \(HuhuTip.thanks)"
+                HuhuTip.playingTip = false
+                HuhuTip.markDone()
+            }
+            Speaker.shared.say(text, interrupt: false)
         }
     }
 

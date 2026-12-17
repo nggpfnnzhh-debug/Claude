@@ -22,7 +22,7 @@ enum TaskFactory {
         case .clock: return clockTasks(level: level)
         case .missingNumber: return missingNumberTasks(level: level)
         case .positions: return positionTasks(level: level)
-        case .memory, .buildNumbers, .story: return []
+        case .memory, .buildNumbers, .story, .blocks: return []
         }
     }
 

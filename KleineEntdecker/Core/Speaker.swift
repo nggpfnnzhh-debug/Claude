@@ -28,9 +28,20 @@ final class Speaker: NSObject {
 
     private override init() {
         super.init()
+    }
+
+    /// Beim Start und bei jeder Rückkehr in die App: Musik oder Hörspiele anderer Apps werden beendet,
+    /// damit Huhu gut zu verstehen ist (keine Mischung, kein bloßes Leiserdrehen).
+    func takeOverAudio() {
         let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
+        try? session.setCategory(.playback, mode: .spokenAudio, options: [])
         try? session.setActive(true)
+    }
+
+    /// Wenn die App in den Hintergrund geht: Audio freigeben, damit andere Apps weiterspielen können.
+    func releaseAudio() {
+        stop()
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     /// - Parameter interrupt: `false` hängt den Text an das gerade Gesprochene an.

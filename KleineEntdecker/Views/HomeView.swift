@@ -11,6 +11,7 @@ struct HomeView: View {
     @State private var showParents = false
     @State private var showStarSky = false
     @State private var showCalendar = LaunchOptions.screenshotScreen == "adventCalendar"
+    @State private var tipGame: Game?
     @State private var showNicknamePicker = false
     @State private var isFirstLaunch = false
     @AppStorage(SettingsKey.childName) private var childName = ""
@@ -49,6 +50,7 @@ struct HomeView: View {
             }
         }
         .onAppear {
+            tipGame = LaunchOptions.screenshotScreen == nil ? HuhuTip.today(progress: progress) : nil
             if !didAskNickname && LaunchOptions.screenshotScreen == nil {
                 didAskNickname = true
                 isFirstLaunch = true
@@ -77,24 +79,39 @@ struct HomeView: View {
     private func greet() {
         let hello = ChildProfile.recordedSpokenName(name: childName, adjective: childAdjective).map(Lines.hello) ?? "Huhu!"
         let announcement = Seasonal.active?.announcement.map { " \($0)" } ?? ""
-        Speaker.shared.say("\(hello)\(announcement) \(Lines.homeQuestion)")
+        let tip = tipGame.map { " \(HuhuTip.intro) \(HuhuTip.suggestion(for: $0))" } ?? ""
+        Speaker.shared.say("\(hello)\(announcement)\(tip) \(Lines.homeQuestion)")
     }
 
     /// iPhone: zwei Spalten. iPad: Grundspiele in drei, Vorschulspiele in vier Spalten –
     /// so gehen beide Bereiche ohne einzelne Kachel in der letzten Reihe auf.
     private func gameGrid(_ games: [Game]) -> some View {
         let count = scale > 1 ? (games.count % 4 == 0 ? 4 : 3) : 2
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 20 * scale), count: count), spacing: 20 * scale) {
-            ForEach(games) { game in
-                Button {
-                    onSelect(game)
-                } label: {
-                    GameTile(game: game)
+        // Bliebe in der letzten Reihe eine Kachel allein, bekommt sie die ganze Breite.
+        let lonely = games.count % count == 1 ? games.last : nil
+        let gridGames = lonely == nil ? games : Array(games.dropLast())
+        return VStack(spacing: 20 * scale) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 20 * scale), count: count), spacing: 20 * scale) {
+                ForEach(gridGames) { game in
+                    gameButton(game)
                 }
-                .buttonStyle(BouncyButtonStyle())
-                .accessibilityLabel(game.title)
+            }
+            if let lonely {
+                gameButton(lonely)
             }
         }
+    }
+
+    private func gameButton(_ game: Game) -> some View {
+        Button {
+            HuhuTip.playingTip = game == tipGame
+            progress.markPlayed(game)
+            onSelect(game)
+        } label: {
+            GameTile(game: game, isTip: game == tipGame)
+        }
+        .buttonStyle(BouncyButtonStyle())
+        .accessibilityLabel(game.title)
     }
 
     /// Kopfzeile in zwei Reihen, damit auch auf kleinen iPhones nichts gequetscht wird:
@@ -238,8 +255,11 @@ private struct StarSkyBanner: View {
 
 struct GameTile: View {
     let game: Game
+    /// Huhus Tipp für heute: leuchtender Rand und kleine Eule.
+    var isTip = false
 
     @Environment(\.layoutScale) private var scale
+    @State private var glow = false
 
     var body: some View {
         VStack(spacing: 8) {
@@ -259,7 +279,26 @@ struct GameTile: View {
         .background(
             RoundedRectangle(cornerRadius: 28, style: .continuous)
                 .fill(LinearGradient(colors: [game.tint.opacity(0.85), game.tint], startPoint: .top, endPoint: .bottom))
-                .shadow(color: game.tint.opacity(0.4), radius: 8, y: 5)
+                .shadow(color: isTip ? Color.yellow.opacity(glow ? 0.9 : 0.4) : game.tint.opacity(0.4), radius: isTip ? 14 : 8, y: 5)
         )
+        .overlay(
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .stroke(Color.yellow.opacity(isTip ? (glow ? 1 : 0.5) : 0), lineWidth: 5)
+        )
+        .overlay(alignment: .topTrailing) {
+            if isTip {
+                Text("🦉")
+                    .font(.system(size: 30 * scale))
+                    .padding(6)
+                    .background(Circle().fill(Color.white))
+                    .shadow(radius: 3)
+                    .offset(x: 8, y: -8)
+                    .accessibilityLabel("Huhus Tipp")
+            }
+        }
+        .onAppear {
+            guard isTip else { return }
+            withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { glow = true }
+        }
     }
 }

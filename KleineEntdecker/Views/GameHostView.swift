@@ -12,6 +12,8 @@ struct GameHostView: View {
             NumberBuilderView(game: game, onExit: onExit)
         case .story:
             StoryOrderView(game: game, onExit: onExit)
+        case .blocks:
+            BlockPuzzleView(game: game, onExit: onExit)
         default:
             QuizView(game: game, onExit: onExit)
         }

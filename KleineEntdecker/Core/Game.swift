@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Game: String, CaseIterable, Identifiable {
-    case counting, colors, shapes, letters, patterns, memory
+    case counting, colors, shapes, letters, patterns, memory, blocks
     case moreLess, missingNumber, buildNumbers, clock, positions, syllables, rhymes, story
 
     var id: String { rawValue }
@@ -18,7 +18,10 @@ enum Game: String, CaseIterable, Identifiable {
     }
 
     /// Höchste Schwierigkeitsstufe (0 = leicht). Die App passt die Stufe automatisch an.
-    var maxLevel: Int { 2 }
+    var maxLevel: Int {
+        // Bausteine wachsen länger mit: von 2 Steinen bis 6 Steine mit sich berührenden Lücken.
+        self == .blocks ? BlockPuzzles.levels.count - 1 : 2
+    }
 
     var title: String {
         switch self {
@@ -28,6 +31,7 @@ enum Game: String, CaseIterable, Identifiable {
         case .letters: return "Buchstaben"
         case .patterns: return "Muster"
         case .memory: return "Memory"
+        case .blocks: return "Bausteine"
         case .moreLess: return "Mehr oder weniger?"
         case .syllables: return "Silben klatschen"
         case .rhymes: return "Reime finden"
@@ -47,6 +51,7 @@ enum Game: String, CaseIterable, Identifiable {
         case .letters: return "🔤"
         case .patterns: return "🧩"
         case .memory: return "🃏"
+        case .blocks: return "🧱"
         case .moreLess: return "⚖️"
         case .syllables: return "👏"
         case .rhymes: return "🎵"
@@ -66,6 +71,7 @@ enum Game: String, CaseIterable, Identifiable {
         case .letters: return Color(red: 0.25, green: 0.53, blue: 0.93)
         case .patterns: return Color(red: 0.58, green: 0.40, blue: 0.86)
         case .memory: return Color(red: 0.12, green: 0.70, blue: 0.75)
+        case .blocks: return Color(red: 0.95, green: 0.45, blue: 0.55)
         case .moreLess: return Color(red: 0.90, green: 0.45, blue: 0.65)
         case .syllables: return Color(red: 0.95, green: 0.55, blue: 0.30)
         case .rhymes: return Color(red: 0.20, green: 0.65, blue: 0.55)
@@ -82,6 +88,7 @@ enum Game: String, CaseIterable, Identifiable {
         switch self {
         case .counting: return "Tippe unten auf die richtige Zahl!"
         case .colors, .memory: return nil
+        case .blocks: return "Zieh die Bausteine in die Lücken. Tipp drauf, dann drehen sie sich!"
         case .shapes: return "Tippe auf die richtige Form!"
         case .letters, .patterns: return "Tippe unten auf das richtige Bild!"
         case .moreLess: return "Tippe auf das richtige Bild!"
@@ -108,6 +115,8 @@ enum Game: String, CaseIterable, Identifiable {
             return "Anlaute hören und erste Buchstaben kennenlernen. Die Buchstaben werden – wie in Kita und Schule – als Laut mit einem Ankerwort gesprochen: „M, M, Mama“ statt „Em“."
         case .patterns:
             return "Regelmäßigkeiten erkennen und fortsetzen – eine Grundlage für mathematisches und logisches Denken."
+        case .blocks:
+            return "Formen drehen und einpassen – wie Tetris, aber ohne Zeitdruck und ohne „Game over“. Ihr Kind trainiert räumliches Vorstellungsvermögen (mentale Rotation) und das Zusammenspiel von Teil und Ganzem. In sechs Stufen: von zwei Steinen in passender Lage über Drehen und einen Stein, der nirgends passt, bis zu sechs Steinen, deren Lücken sich berühren."
         case .memory:
             return "Konzentration und visuelles Gedächtnis trainieren, Tiernamen festigen."
         case .moreLess:
@@ -161,6 +170,12 @@ enum Game: String, CaseIterable, Identifiable {
                 "Perlen in einem Muster auffädeln: rot, blau, rot, blau …",
                 "Klatsch-Muster: klatschen, stampfen, klatschen, stampfen – wer macht weiter?",
                 "Beim Tischdecken abwechseln: Teller, Becher, Teller, Becher.",
+            ]
+        case .blocks:
+            return [
+                "Mit Bauklötzen oder Duplo nach Vorlage bauen: „Kannst du meinen Turm nachbauen?“",
+                "Tangram oder Puzzle gemeinsam legen – und laut überlegen, wie man ein Teil drehen muss.",
+                "Beim Einräumen helfen lassen: Wie passen die Dosen in den Schrank oder die Teller in die Spülmaschine?",
             ]
         case .memory:
             return [

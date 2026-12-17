@@ -110,6 +110,15 @@ struct ParentSettingsView: View {
     @State private var showCalendarPreview = false
     @State private var confirmCalendarReset = false
 
+    static func playedText(_ date: Date?) -> String {
+        guard let date else { return "noch nie" }
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) { return "heute" }
+        if calendar.isDateInYesterday(date) { return "gestern" }
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: Date())).day ?? 0
+        return "vor \(days) Tagen"
+    }
+
     private var appVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
     }
@@ -181,6 +190,21 @@ struct ParentSettingsView: View {
                     Text("Adventskalender")
                 } footer: {
                     Text("Vom 1. bis 26. Dezember ist der Kalender auf dem Startbildschirm zu sehen. In der Vorschau können Sie jeden Tag ausprobieren – geöffnete Türchen werden dabei nicht gespeichert, die Überraschung für Ihr Kind bleibt also erhalten.")
+                }
+
+                Section {
+                    ForEach(Game.allCases.sorted { (progress.lastPlayed($0) ?? .distantPast) > (progress.lastPlayed($1) ?? .distantPast) }) { game in
+                        HStack {
+                            Text("\(game.icon)  \(game.title)")
+                            Spacer()
+                            Text(Self.playedText(progress.lastPlayed(game)))
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                } header: {
+                    Text("Zuletzt gespielt")
+                } footer: {
+                    Text("Einmal am Tag empfiehlt Huhu auf dem Startbildschirm ein Spiel (leuchtender Rand mit Eule) – bevorzugt eines, das länger nicht gespielt wurde oder bei dem Üben gerade guttut. Ihr Kind darf trotzdem frei wählen.")
                 }
 
                 Section("Was lernt mein Kind?") {
