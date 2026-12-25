@@ -72,9 +72,11 @@ enum TaskFactory {
         let items = varied(currentCountItems, count: tasksPerRound)
 
         return zip(numbers, items).map { n, item in
-            // Ab Stufe 1 liegen die falschen Antworten nah an der richtigen – so lohnt sich genaues Zählen.
+            // Ab Stufe 1 liegen die Antworten nah beieinander. Das Fenster wird am Rand (1 oder 20)
+            // verschoben, damit immer genug verschiedene Zahlen zur Auswahl stehen.
             let spread = level >= 3 ? 2 : 3
-            let range = level == 0 ? 1...upper : max(1, n - spread)...min(upper, n + spread)
+            let low = max(1, min(n - spread, upper - 2 * spread))
+            let range = level == 0 ? 1...upper : low...min(upper, low + 2 * spread)
             var options: Set<Int> = [n]
             while options.count < (level >= 3 ? 4 : 3) {
                 options.insert(Int.random(in: range))
