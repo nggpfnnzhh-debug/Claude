@@ -13,8 +13,12 @@ struct BlockPuzzleView: View {
     /// Lücke → Stein, der darin liegt.
     @State private var placed: [UUID: UUID] = [:]
     @State private var rotations: [UUID: Int] = [:]
-    @State private var dragging: UUID?
-    @State private var dragOffset: CGSize = .zero
+    /// Der gerade gezogene Stein. Als GestureState setzt SwiftUI ihn auch dann zurück, wenn iOS die
+    /// Geste abbricht – sonst konnte ein Stein mitten auf dem Bildschirm „einfrieren“.
+    @GestureState(resetTransaction: Transaction(animation: .spring(response: 0.3)))
+    private var drag: DragInfo?
+    /// Wo die Steine unten liegen (im Koordinatensystem des Spiels).
+    @State private var pieceFrames: [UUID: CGRect] = [:]
     @State private var boardFrame: CGRect = .zero
     @State private var mistakesInPuzzle = 0
     @State private var firstTryCount = 0
@@ -156,31 +160,33 @@ struct BlockPuzzleView: View {
         return LazyVGrid(columns: columns, spacing: 14) {
             ForEach(open) { piece in
                 let shape = piece.base.rotated(rotations[piece.id] ?? piece.rotation)
-                let isDragging = dragging == piece.id
+                let isDragging = drag?.id == piece.id
                 BlockShapeView(shape: shape, color: piece.color, cell: cell)
                     .padding(6)
                     .overlay(
                         RoundedRectangle(cornerRadius: 10)
                             .stroke(hint?.piece == piece.id ? Color.yellow : Color.clear, lineWidth: 4)
                     )
+                    .background(
+                        GeometryReader { proxy in
+                            Color.clear
+                                .onAppear { pieceFrames[piece.id] = proxy.frame(in: .named(space)) }
+                                .onChange(of: proxy.frame(in: .named(space))) { pieceFrames[piece.id] = $0 }
+                        }
+                    )
                     .scaleEffect(isDragging ? boardCell / cell : 1)
-                    .offset(isDragging ? dragOffset : .zero)
+                    .offset(isDragging ? (drag?.translation ?? .zero) : .zero)
                     .zIndex(isDragging ? 1 : 0)
                     .frame(height: cell * 4 + 12)
                     .contentShape(Rectangle())
                     .onTapGesture { rotate(piece) }
                     .gesture(
                         DragGesture(minimumDistance: 6, coordinateSpace: .named(space))
-                            .onChanged { value in
-                                dragging = piece.id
-                                dragOffset = value.translation
+                            .updating($drag) { value, state, _ in
+                                state = DragInfo(id: piece.id, translation: value.translation)
                             }
                             .onEnded { value in
-                                drop(piece, shape: shape, at: value.location, in: puzzle)
-                                withAnimation(.spring(response: 0.3)) {
-                                    dragging = nil
-                                    dragOffset = .zero
-                                }
+                                drop(piece, shape: shape, translation: value.translation, in: puzzle)
                             }
                     )
                     .accessibilityLabel("Baustein")
@@ -232,26 +238,54 @@ struct BlockPuzzleView: View {
         }
     }
 
-    private func drop(_ piece: BlockPiece, shape: BlockShape, at location: CGPoint, in puzzle: BlockPuzzle) {
-        guard !solved, boardFrame.width > 0 else { return }
+    private func drop(_ piece: BlockPiece, shape: BlockShape, translation: CGSize, in puzzle: BlockPuzzle) {
+        guard !solved, boardFrame.width > 0, let start = pieceFrames[piece.id] else { return }
         withAnimation { showTapArea = false }
         let cell = boardFrame.width / CGFloat(puzzle.figure.columns)
-        let point = CGPoint(x: (location.x - boardFrame.minX) / cell, y: (location.y - boardFrame.minY) / cell)
 
-        // Die Lücke unter dem Finger – oder die nächstgelegene, wenn der Finger knapp daneben ist.
+        // Wo liegt der gezogene Stein über der Figur? Maßgeblich ist der Stein selbst, nicht der Finger:
+        // Er wird beim Ziehen um seine Mitte vergrößert, die Mitte wandert mit dem Finger.
+        let centerX = start.midX + translation.width
+        let centerY = start.midY + translation.height
+        let left = (centerX - boardFrame.minX) / cell - CGFloat(shape.width) / 2
+        let top = (centerY - boardFrame.minY) / cell - CGFloat(shape.height) / 2
+        let baseX = Int(left.rounded()), baseY = Int(top.rounded())
+
+        func cells(at dx: Int, _ dy: Int) -> Set<GridCell> {
+            Set(shape.cells.map { GridCell(x: $0.x + baseX + dx, y: $0.y + baseY + dy) })
+        }
+
+        // Passt er genau in eine Lücke – auch wenn er um ein Kästchen danebenliegt? Dann einrasten.
         let openHoles = puzzle.holes.filter { placed[$0.id] == nil }
-        let nearest = openHoles
-            .map { hole -> (hole: BlockHole, distance: CGFloat) in
-                let distance = hole.cells.map { hypot(CGFloat($0.x) + 0.5 - point.x, CGFloat($0.y) + 0.5 - point.y) }.min() ?? .infinity
-                return (hole, distance)
+        func distance(_ offset: (Int, Int)) -> CGFloat {
+            let dx: CGFloat = CGFloat(offset.0 + baseX) - left
+            let dy: CGFloat = CGFloat(offset.1 + baseY) - top
+            return dx * dx + dy * dy
+        }
+        let offsets: [(Int, Int)] = (-1...1).flatMap { dx in (-1...1).map { dy in (dx, dy) } }
+            .sorted { distance($0) < distance($1) }
+        var fittingHole: BlockHole?
+        for (dx, dy) in offsets {
+            if let hole = openHoles.first(where: { $0.cells == cells(at: dx, dy) }) {
+                fittingHole = hole
+                break
             }
-            .min { $0.distance < $1.distance }
-        guard let target = nearest, target.distance < 1.6 else { return } // Daneben losgelassen: Stein fliegt zurück.
+        }
 
-        if shape == target.hole.shape {
+        // Sonst: Liegt er über einer Lücke? Dann freundlich sagen, was nicht stimmt. Daneben losgelassen: zurück.
+        let covered = cells(at: 0, 0)
+        let overlapping = openHoles.filter { !$0.cells.isDisjoint(with: covered) }
+        func overlap(_ hole: BlockHole) -> Int { hole.cells.intersection(covered).count }
+        guard let targetHole = fittingHole ?? overlapping.max(by: { overlap($0) < overlap($1) }) else {
+            return
+        }
+        // Richtig gedreht, aber zu weit daneben: einfach zurück, ohne Fehler zu zählen.
+        if fittingHole == nil && targetHole.shape == shape { return }
+
+        if fittingHole != nil {
             Haptics.success()
             withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
-                placed[target.hole.id] = piece.id
+                placed[targetHole.id] = piece.id
                 hint = nil
             }
             if placed.count == puzzle.holes.count {
@@ -266,7 +300,7 @@ struct BlockPuzzleView: View {
 
         mistakesInPuzzle += 1
         Haptics.soft()
-        var feedback = target.hole.shape.matchesWhenRotated(shape) ? BlockPuzzles.rotate : BlockPuzzles.doesNotFit
+        var feedback = targetHole.shape.matchesWhenRotated(shape) ? BlockPuzzles.rotate : BlockPuzzles.doesNotFit
         if mistakesInPuzzle >= 2, hint == nil, let help = helpfulPair(in: puzzle) {
             withAnimation(.easeInOut) { hint = help }
             feedback += " \(Lines.hint)"
@@ -297,6 +331,11 @@ struct BlockPuzzleView: View {
             withAnimation(.spring()) { finished = true }
         }
     }
+}
+
+struct DragInfo {
+    let id: UUID
+    var translation: CGSize
 }
 
 /// Ein Tetris-Stein aus Kästchen.
