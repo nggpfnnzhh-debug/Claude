@@ -272,7 +272,10 @@ struct ParentSettingsView: View {
                 }
             }
             .confirmationDialog("Fortschritt löschen?", isPresented: $confirmReset, titleVisibility: .visible) {
-                Button("Zurücksetzen", role: .destructive) { progress.reset() }
+                Button("Zurücksetzen", role: .destructive) {
+                    progress.reset()
+                    EnglishWords.resetProgress()
+                }
             } message: {
                 Text("Sterne, Schwierigkeitsstufen und Übungsergebnisse werden gelöscht.")
             }

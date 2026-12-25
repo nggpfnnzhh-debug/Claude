@@ -168,17 +168,59 @@ ADVENT_DOORS = [
 
 
 def split_sentences(text: str):
-    """Zerlegt wie Speaker.sentences(in:) an . ! ? – so sind die Aufnahmen geschnitten."""
-    result, current = [], ""
+    """Zerlegt wie Speaker.sentences(in:) an . ! ? – so sind die Aufnahmen geschnitten.
+    Englisches in spitzen Klammern („‹Great job!›“) ist immer eine eigene Aufnahme."""
+    result, current, in_english = [], "", False
+
+    def flush():
+        nonlocal current
+        if current.strip():
+            result.append(current.strip())
+        current = ""
+
     for ch in text:
+        if ch == "‹":
+            flush()
+            in_english = True
         current += ch
-        if ch in ".!?":
-            if current.strip():
-                result.append(current.strip())
-            current = ""
-    if current.strip():
-        result.append(current.strip())
+        if in_english:
+            if ch == "›":
+                flush()
+                in_english = False
+        elif ch in ".!?":
+            flush()
+    flush()
     return result
+
+
+# Englisch (EnglishWords.swift): englische Wörter in ‹…›, gesprochen von einer amerikanischen Stimme
+ENGLISH_VOICE = "en-US-JennyNeural;lang=en-US;rate=-15%"
+ENGLISH_WORDS = [
+    ("red", "Rot"), ("blue", "Blau"), ("yellow", "Gelb"), ("green", "Grün"), ("orange", "Orange"),
+    ("purple", "Lila"), ("pink", "Rosa"), ("brown", "Braun"),
+    ("one", "Eins"), ("two", "Zwei"), ("three", "Drei"), ("four", "Vier"), ("five", "Fünf"), ("six", "Sechs"),
+    ("seven", "Sieben"), ("eight", "Acht"), ("nine", "Neun"), ("ten", "Zehn"),
+    ("dog", "Hund"), ("cat", "Katze"), ("mouse", "Maus"), ("bird", "Vogel"), ("fish", "Fisch"), ("cow", "Kuh"),
+    ("pig", "Schwein"), ("horse", "Pferd"), ("duck", "Ente"), ("lion", "Löwe"),
+    ("apple", "Apfel"), ("banana", "Banane"), ("carrot", "Karotte"), ("bread", "Brot"), ("milk", "Milch"),
+    ("egg", "Ei"), ("cheese", "Käse"), ("cookie", "Keks"),
+    ("nose", "Nase"), ("ear", "Ohr"), ("eye", "Auge"), ("mouth", "Mund"), ("hand", "Hand"), ("foot", "Fuß"),
+]
+
+
+def english_sentences():
+    s = ["‹Hello!›", "‹Great job!›", "Huhus Freundin aus Amerika sagt dir Wörter auf Englisch.",
+         "Hör gut zu!", "Welches Bild ist das?", "Hör noch mal:", "Das heißt auf Englisch:"]
+    for english, german in ENGLISH_WORDS:
+        s += [f"‹{english}›", f"{german} heißt auf Englisch:"]
+    return s
+
+
+def tts_input(sentence: str, spec: str):
+    """Englisches in ‹…› spricht die amerikanische Stimme, alles andere die deutsche."""
+    if sentence.startswith("‹") and sentence.endswith("›"):
+        return sentence[1:-1], ENGLISH_VOICE
+    return sentence, spec
 
 
 def advent_sentences():
@@ -312,7 +354,8 @@ def all_sentences():
     s += new_games_sentences()
     s += [x for t in advent_sentences() for x in split_sentences(t)]
     s += [x for t in BLOCK_TEXTS for x in split_sentences(t)]
-    s += TIP_TEXTS
+    s += TIP_TEXTS + ["Wie wär's mit Englisch?"]
+    s += english_sentences()
     return list(dict.fromkeys(s))  # Reihenfolge erhalten, Dubletten entfernen
 
 
@@ -446,7 +489,7 @@ def main():
             if sentence in existing and (reuse_dir / existing[sentence]).exists():
                 (out_dir / name).write_bytes((reuse_dir / existing[sentence]).read_bytes())
             else:
-                raw.write_bytes(azure_tts(sentence, arg))
+                raw.write_bytes(azure_tts(*tts_input(sentence, arg)))
                 encode(raw, out_dir / name)
                 new_count += 1
                 print(f"{i:3}/{len(sentences)} NEU {sentence}")

@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Game: String, CaseIterable, Identifiable {
-    case counting, colors, shapes, letters, patterns, memory, blocks
+    case counting, colors, shapes, letters, patterns, memory, blocks, english
     case moreLess, missingNumber, buildNumbers, clock, positions, syllables, rhymes, story
 
     var id: String { rawValue }
@@ -28,6 +28,7 @@ enum Game: String, CaseIterable, Identifiable {
         case .missingNumber: return TaskFactory.missingNumberLimits.count - 1
         case .counting: return TaskFactory.countingLimits.count - 1
         case .colors, .letters, .moreLess: return 3
+        case .english: return 3
         case .positions: return TaskFactory.positionLevels.count - 1
         default: return 2
         }
@@ -50,6 +51,7 @@ enum Game: String, CaseIterable, Identifiable {
         case .missingNumber: return "Welche Zahl fehlt?"
         case .positions: return "Oben, unten, neben"
         case .story: return "Bilder\u{00AD}geschichten"
+        case .english: return "Englisch"
         }
     }
 
@@ -70,6 +72,7 @@ enum Game: String, CaseIterable, Identifiable {
         case .missingNumber: return "🪜"
         case .positions: return "📦"
         case .story: return "📖"
+        case .english: return "🇺🇸"
         }
     }
 
@@ -90,6 +93,7 @@ enum Game: String, CaseIterable, Identifiable {
         case .missingNumber: return Color(red: 0.85, green: 0.35, blue: 0.30)
         case .positions: return Color(red: 0.55, green: 0.42, blue: 0.30)
         case .story: return Color(red: 0.45, green: 0.35, blue: 0.75)
+        case .english: return Color(red: 0.20, green: 0.40, blue: 0.75)
         }
     }
 
@@ -108,7 +112,7 @@ enum Game: String, CaseIterable, Identifiable {
         case .buildNumbers: return "Tippe unten auf die richtigen Ziffern!"
         case .missingNumber: return "Tippe unten auf die fehlende Zahl!"
         case .positions: return "Tippe auf das richtige Bild!"
-        case .story: return nil
+        case .story, .english: return nil
         }
     }
 
@@ -143,6 +147,8 @@ enum Game: String, CaseIterable, Identifiable {
             return "Raum-Lage-Begriffe verstehen: zuerst auf, unter und neben, dann vor und hinter, zuletzt links und rechts. Räumliches Denken und die passenden Wörter dazu helfen später in Mathe – und gerade links und rechts sind oft Thema bei der Einschulungsuntersuchung."
         case .story:
             return "Bildergeschichten in die richtige Reihenfolge bringen: Was passiert zuerst, was danach? Das übt zeitliche Abfolgen, Ursache und Wirkung – und das Erzählen."
+        case .english:
+            return "Erste englische Wörter: Farben, Zahlen, Tiere, Essen und Körperteile, gesprochen von einer amerikanischen Stimme. Ihr Kind hört ein Wort und zeigt das passende Bild – es lernt durch Hören und Verstehen, ganz ohne Lesen, so wie Kinder auch ihre Muttersprache lernen. Huhu sagt danach auf Deutsch, was das Wort bedeutet. Wörter, die noch nicht sitzen, kommen öfter dran."
         case .buildNumbers:
             return "Zahlen lesen und aus Ziffern zusammensetzen. Zehnerstangen zeigen, was die Ziffern bedeuten: Die 8 in der 80 steht für acht Zehner. Erst 10 bis 20, dann volle Zehner, zuletzt alle Zahlen bis 99 – dort übt Ihr Kind die „verdrehte“ deutsche Sprechweise: Bei „vierundzwanzig“ hört man die 4 zuerst, geschrieben wird aber zuerst die 2."
         }
@@ -234,6 +240,12 @@ enum Game: String, CaseIterable, Identifiable {
                 "Den Tag gemeinsam nacherzählen: Was haben wir zuerst gemacht, was danach?",
                 "Beim Backen oder Zähneputzen die Schritte der Reihe nach benennen.",
                 "Beim Vorlesen innehalten: „Was glaubst du, passiert als Nächstes?“",
+            ]
+        case .english:
+            return [
+                "Englische Wörter in den Alltag einstreuen: „Can you find something red?“ beim Spaziergang.",
+                "Gemeinsam zählen – mal auf Deutsch, mal auf Englisch: one, two, three …",
+                "Englische Kinderlieder wie „Head, Shoulders, Knees and Toes“ singen und dazu zeigen.",
             ]
         case .buildNumbers:
             return [

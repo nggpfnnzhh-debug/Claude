@@ -2,7 +2,7 @@
 
 Zielgruppe: deutschsprachige Kinder ab 4, die erste englische Wörter hören und verstehen.
 Die App bleibt deutsch. Neues Spiel **„Englisch“**: Huhu (Katja, deutsch) führt durch das Spiel, die
-englischen Wörter spricht **Huhus Freundin aus Amerika** (amerikanische Stimme).
+englischen Wörter spricht **Huhus Freundin aus Amerika** (amerikanische Stimme: Azure en-US-JennyNeural, etwas langsamer).
 
 ## Spielablauf (Hören und Zeigen)
 
@@ -32,7 +32,7 @@ Wörter, die das Kind falsch hatte, kommen in den nächsten Runden häufiger dra
 - **Essen (8):** apple 🍎, banana 🍌, carrot 🥕, bread 🍞, milk 🥛, egg 🥚, cheese 🧀, cookie 🍪
 - **Körper (6):** nose 👃, ear 👂, eye 👁️, mouth 👄, hand ✋, foot 🦶
 
-Dazu kommen kleine Sätze der Freundin: „Hello!“ zum Start, „Great job!“ nach jeder Runde, „Thank you!“ und „Goodbye!“ zum Schluss.
+Dazu kommen kleine Sätze der Freundin: „Hello!“ zum Start und „Great job!“ am Ende jeder Runde.
 
 ## Neue Sätze für Huhu (Katja, deutsch)
 
@@ -48,7 +48,7 @@ Dazu kommen kleine Sätze der Freundin: „Hello!“ zum Start, „Great job!“
   - Apfel, Banane, Karotte, Brot, Milch, Ei, Käse, Keks
   - Nase, Ohr, Auge, Mund, Hand, Fuß
 
-Zusammen sind das etwa 47 deutsche und 46 englische Aufnahmen.
+Zusammen sind das 48 deutsche und 44 englische Aufnahmen.
 
 ## Elternbereich
 

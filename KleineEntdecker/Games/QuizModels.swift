@@ -60,6 +60,8 @@ enum ChoiceContent: Hashable {
     case clock(hour: Int, minute: Int)
     /// Tier an einer Stelle beim Tisch (Oben, unten, neben, hinter).
     case scene(animal: String, position: SpatialPosition, tablecloth: Bool = false)
+    /// Ziffer mit passend vielen Punkten (Englisch: Zahlen).
+    case numberDots(Int)
 }
 
 /// Raum-Lage-Begriffe, von leicht (auf/unter) bis schwer (vor/hinter).
@@ -102,6 +104,8 @@ enum Prompt: Hashable {
     case word(emoji: String, syllables: String)
     /// Zahlenreihe mit Lücke (`nil`).
     case numberLine([Int?])
+    /// Großer Lautsprecher-Knopf: spielt das (englische) Wort erneut ab.
+    case listen(String)
     case empty
 }
 

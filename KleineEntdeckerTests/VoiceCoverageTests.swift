@@ -58,6 +58,7 @@ final class VoiceCoverageTests: XCTestCase {
         texts += Stories.allTexts
         texts += AdventCalendar.allTexts
         texts += BlockPuzzles.allTexts
+        texts += EnglishWords.allTexts
         texts += [HuhuTip.intro, HuhuTip.thanks] + Game.allCases.map(HuhuTip.suggestion)
         return texts
     }
@@ -73,5 +74,7 @@ final class VoiceCoverageTests: XCTestCase {
         XCTAssertEqual(Speaker.sentences(in: "Super! Drei!"), ["Super!", "Drei!"])
         XCTAssertEqual(Speaker.sentences(in: "Ba-na-ne. Drei Silben!"), ["Ba-na-ne.", "Drei Silben!"])
         XCTAssertEqual(Speaker.sentences(in: "A"), ["A"])
+        XCTAssertEqual(Speaker.sentences(in: "Super! Rot heißt auf Englisch: ‹red› ‹Great job!›"),
+                       ["Super!", "Rot heißt auf Englisch:", "‹red›", "‹Great job!›"])
     }
 }

@@ -119,6 +119,7 @@ struct QuizView: View {
         withAnimation { showTapArea = false }
         if choice.isCorrect {
             if mistakesInTask == 0 { firstTryCount += 1 }
+            if game == .english { EnglishWords.noteResult(of: task, firstTry: mistakesInTask == 0) }
             withAnimation(.spring(response: 0.35, dampingFraction: 0.5)) {
                 solvedID = choice.id
                 hintActive = false
@@ -209,6 +210,19 @@ struct PromptView: View {
             .accessibilityLabel("Wort anhören")
         case let .numberLine(numbers):
             NumberLineView(numbers: numbers, tint: tint)
+        case let .listen(word):
+            Button {
+                Speaker.shared.say(word)
+            } label: {
+                Image(systemName: "speaker.wave.3.fill")
+                    .font(.system(size: 80 * scale, weight: .bold))
+                    .foregroundColor(tint)
+                    .padding(.horizontal, 44)
+                    .padding(.vertical, 28)
+                    .cardBackground()
+            }
+            .buttonStyle(BouncyButtonStyle())
+            .accessibilityLabel("Wort nochmal anhören")
         case .empty:
             EmptyView()
         }
@@ -520,6 +534,35 @@ struct ChoiceContentView: View {
             ClockFace(hour: hour, minute: minute)
         case let .scene(animal, position, tablecloth):
             SceneView(animal: animal, position: position, tablecloth: tablecloth)
+        case let .numberDots(value):
+            NumberDotsView(value: value)
+        }
+    }
+}
+
+/// Ziffer mit Punkten darunter (je Reihe höchstens fünf, wie auf dem Rechenschieber).
+struct NumberDotsView: View {
+    let value: Int
+
+    @Environment(\.layoutScale) private var scale
+
+    var body: some View {
+        VStack(spacing: 6 * scale) {
+            Text("\(value)")
+                .font(.system(size: 54 * scale, weight: .heavy, design: .rounded))
+                .foregroundColor(Color(red: 0.2, green: 0.2, blue: 0.3))
+                .minimumScaleFactor(0.4)
+            VStack(spacing: 4 * scale) {
+                ForEach(0..<((value + 4) / 5), id: \.self) { row in
+                    HStack(spacing: 4 * scale) {
+                        ForEach(0..<min(5, value - row * 5), id: \.self) { _ in
+                            Circle()
+                                .fill(Color(red: 0.96, green: 0.36, blue: 0.36))
+                                .frame(width: 12 * scale, height: 12 * scale)
+                        }
+                    }
+                }
+            }
         }
     }
 }

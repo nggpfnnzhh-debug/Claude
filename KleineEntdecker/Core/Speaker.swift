@@ -80,19 +80,32 @@ final class Speaker: NSObject {
     }
 
     /// Zerlegt einen Text in Sätze – genau so sind die Aufnahmen geschnitten.
+    /// Englisches in spitzen Klammern („‹Great job!›“) ist immer eine eigene Aufnahme.
     static func sentences(in text: String) -> [String] {
         var result: [String] = []
         var current = ""
+        var inEnglish = false
+        func flush() {
+            let sentence = current.trimmingCharacters(in: .whitespaces)
+            if !sentence.isEmpty { result.append(sentence) }
+            current = ""
+        }
         for character in text {
+            if character == "‹" {
+                flush()
+                inEnglish = true
+            }
             current.append(character)
-            if ".!?".contains(character) {
-                let sentence = current.trimmingCharacters(in: .whitespaces)
-                if !sentence.isEmpty { result.append(sentence) }
-                current = ""
+            if inEnglish {
+                if character == "›" {
+                    flush()
+                    inEnglish = false
+                }
+            } else if ".!?".contains(character) {
+                flush()
             }
         }
-        let rest = current.trimmingCharacters(in: .whitespaces)
-        if !rest.isEmpty { result.append(rest) }
+        flush()
         return result
     }
 

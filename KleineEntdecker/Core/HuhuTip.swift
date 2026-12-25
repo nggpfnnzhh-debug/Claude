@@ -27,6 +27,7 @@ enum HuhuTip {
         case .syllables: return "Wie wär's mit Silben klatschen?"
         case .rhymes: return "Wie wär's mit Reimen?"
         case .story: return "Wie wär's mit Bildergeschichten?"
+        case .english: return "Wie wär's mit Englisch?"
         }
     }
 
