@@ -15,6 +15,7 @@ Aufruf (Umgebung: AZURE_SPEECH_KEY, AZURE_SPEECH_REGION):
   generate.py azure-samples <spec|spec|…> <ordner>   – Hörproben
   generate.py azure-ssml <stimme> <ordner> <datei>   – Hörproben aus einer Datei „name|SSML-Text“ je Zeile
 Eine Stimmen-Angabe kann Einstellungen enthalten: „de-DE-KatjaNeural;style=cheerful;pitch=+5%;rate=-8%;name=Datei“.
+Für englische Stimmen „lang=en-US“ angeben, z. B. „en-US-AnaNeural;lang=en-US;rate=-15%“.
 """
 import hashlib
 import json
@@ -33,6 +34,8 @@ AZURE_RATE = "-8%"  # etwas ruhiger für Kinder
 AZURE_PAUSE = 3.2  # Sekunden zwischen zwei Anfragen (Gratis-Tarif F0: ca. 20 Anfragen pro Minute)
 SAMPLE_TEXT = ("Huhu, kleine Biene! Was möchtest du heute mit mir spielen? Wie viele Marienkäfer siehst du? "
                "Super! Drei! Was fängt mit M an? Toll gemacht! Du hast einen Stern bekommen!")
+# Hörprobe für die englischen Wörter (Englisch-Modus: amerikanisches Englisch)
+SAMPLE_TEXT_EN = "Red. Blue. Yellow. Green. One, two, three, four, five. Dog. Cat. Apple. Banana. Hello! Thank you! Goodbye!"
 
 # --- Daten (gespiegelt aus der App) -------------------------------------------------------------
 
@@ -347,11 +350,13 @@ def azure_tts(text: str, spec: str, raw_ssml: bool = False) -> bytes:
     prosody = f"rate='{settings['rate']}'"
     if settings.get("pitch"):
         prosody += f" pitch='{settings['pitch']}'"
-    body = f"<prosody {prosody}>{text if raw_ssml else ssml_body(text)}</prosody>"
+    lang = settings.get("lang", "de-DE")
+    plain = escape(text) if lang != "de-DE" else ssml_body(text)  # Laut-/Silben-Regeln nur fürs Deutsche
+    body = f"<prosody {prosody}>{text if raw_ssml else plain}</prosody>"
     if settings.get("style"):
         degree = f" styledegree='{settings['degree']}'" if settings.get("degree") else ""
         body = f"<mstts:express-as style='{settings['style']}'{degree}>{body}</mstts:express-as>"
-    ssml = ("<speak version='1.0' xml:lang='de-DE' xmlns:mstts='https://www.w3.org/2001/mstts'>"
+    ssml = (f"<speak version='1.0' xml:lang='{lang}' xmlns:mstts='https://www.w3.org/2001/mstts'>"
             f"<voice name='{settings['voice']}'>{body}</voice></speak>")
     request = urllib.request.Request(
         f"https://{region}.tts.speech.microsoft.com/cognitiveservices/v1",
@@ -412,9 +417,11 @@ def main():
     if mode == "azure-samples":
         specs = arg.split("|") if "|" in arg else arg.split(",")
         for spec in specs:
-            label = parse_voice_spec(spec).get("name") or parse_voice_spec(spec)["voice"]
+            settings = parse_voice_spec(spec)
+            label = settings.get("name") or settings["voice"]
+            text = SAMPLE_TEXT_EN if settings.get("lang", "de-DE").startswith("en") else SAMPLE_TEXT
             try:
-                (out_dir / f"{label}.mp3").write_bytes(azure_tts(SAMPLE_TEXT, spec))
+                (out_dir / f"{label}.mp3").write_bytes(azure_tts(text, spec))
                 print("ok", label)
             except Exception as error:  # unbekannte Stimme o. Ä. – die anderen trotzdem erzeugen
                 print("FEHLER", label, error)
