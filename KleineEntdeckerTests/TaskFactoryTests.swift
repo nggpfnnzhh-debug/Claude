@@ -115,7 +115,7 @@ final class TaskFactoryTests: XCTestCase {
                         return nil
                     }
                     if !numbers.isEmpty {
-                        XCTAssertEqual(level, 2)
+                        XCTAssertGreaterThanOrEqual(level, 2)
                         guard case let .number(answer) = correct.content else { return XCTFail("Keine Zahl") }
                         let bigger = task.instruction == TaskFactory.biggerNumberQuestion
                         XCTAssertEqual(answer, bigger ? numbers.max() : numbers.min(), task.instruction)

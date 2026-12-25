@@ -488,8 +488,9 @@ struct ChoiceContentView: View {
                 .resizable()
                 .scaledToFit()
                 .foregroundColor(color)
-        case let .shape(kind, color):
+        case let .shape(kind, color, rotation):
             ShapeView(kind: kind, color: color)
+                .rotationEffect(.degrees(rotation))
         case let .emoji(emoji):
             Text(emoji)
                 .font(.system(size: 80 * scale))

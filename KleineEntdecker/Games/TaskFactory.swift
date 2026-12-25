@@ -64,7 +64,7 @@ enum TaskFactory {
         return countItems + seasonal + seasonal
     }
 
-    static let countingLimits = [5, 10, 20]
+    static let countingLimits = [5, 10, 20, 20]
 
     static func countingTasks(level: Int) -> [QuizTask] {
         let upper = countingLimits[level]
@@ -73,9 +73,10 @@ enum TaskFactory {
 
         return zip(numbers, items).map { n, item in
             // Ab Stufe 1 liegen die falschen Antworten nah an der richtigen – so lohnt sich genaues Zählen.
-            let range = level == 0 ? 1...upper : max(1, n - 3)...min(upper, n + 3)
+            let spread = level >= 3 ? 2 : 3
+            let range = level == 0 ? 1...upper : max(1, n - spread)...min(upper, n + spread)
             var options: Set<Int> = [n]
-            while options.count < 3 {
+            while options.count < (level >= 3 ? 4 : 3) {
                 options.insert(Int.random(in: range))
             }
             let choices = options.shuffled().map { value in
@@ -109,6 +110,14 @@ enum TaskFactory {
         NamedColor(name: "Braun", color: rgb(139, 90, 43)),
     ]
 
+    /// Farben, die man leicht verwechselt – für die höchste Stufe.
+    static let similarColors: [String: [String]] = [
+        "Rot": ["Orange", "Rosa", "Braun"], "Blau": ["Lila", "Grün", "Rot"],
+        "Gelb": ["Orange", "Grün", "Braun"], "Grün": ["Blau", "Gelb", "Braun"],
+        "Orange": ["Rot", "Gelb", "Braun"], "Lila": ["Blau", "Rosa", "Rot"],
+        "Rosa": ["Rot", "Lila", "Orange"], "Braun": ["Orange", "Rot", "Gelb"],
+    ]
+
     static func rgb(_ red: Double, _ green: Double, _ blue: Double) -> Color {
         Color(.sRGB, red: red / 255, green: green / 255, blue: blue / 255, opacity: 1)
     }
@@ -116,11 +125,17 @@ enum TaskFactory {
     static let colorSymbols = ["circle.fill", "star.fill", "heart.fill", "car.fill", "drop.fill", "leaf.fill", "cloud.fill"]
 
     static func colorTasks(level: Int) -> [QuizTask] {
-        // Stufe 0: nur die vier Grundfarben, 3 Antworten; Stufe 2: alle Farben, 4 Antworten.
+        // Stufe 0: nur die vier Grundfarben, 3 Antworten; Stufe 2: alle Farben, 4 Antworten;
+        // Stufe 3: vier ähnliche Farben nebeneinander (z. B. Rot, Orange, Rosa, Braun).
         let pool = level == 0 ? Array(palette.prefix(4)) : palette
-        let optionCount = level == 2 ? 4 : 3
+        let optionCount = level >= 2 ? 4 : 3
         return varied(pool, count: tasksPerRound).map { target in
-            let others = pool.filter { $0 != target }.shuffled().prefix(optionCount - 1)
+            let others: [NamedColor]
+            if level >= 3, let similar = similarColors[target.name] {
+                others = similar.compactMap { name in palette.first { $0.name == name } }
+            } else {
+                others = Array(pool.filter { $0 != target }.shuffled().prefix(optionCount - 1))
+            }
             let symbol = colorSymbols.randomElement() ?? "circle.fill"
             let choices = ([target] + others).shuffled().map { option in
                 Choice(
@@ -142,15 +157,18 @@ enum TaskFactory {
     // MARK: - Formen
 
     static func shapeTasks(level: Int) -> [QuizTask] {
+        // Stufe 3: ähnliche Formen (Kreis/Oval, Quadrat/Rechteck …). Stufe 4: zusätzlich gedreht –
+        // ein Dreieck bleibt ein Dreieck, auch wenn es auf dem Kopf steht.
         let pool = level == 0 ? ShapeKind.basic : ShapeKind.allCases
-        let optionCount = level == 2 ? 4 : 3
+        let optionCount = level >= 2 ? 4 : 3
         return varied(pool, count: tasksPerRound).map { target in
-            let others = pool.filter { $0 != target }.shuffled().prefix(optionCount - 1)
+            let others = level >= 3 ? target.similar : Array(pool.filter { $0 != target }.shuffled().prefix(optionCount - 1))
             // Jede Form in einer anderen Farbe: Das Kind soll die Form, nicht die Farbe erkennen.
             let colors = palette.shuffled()
             let choices = ([target] + others).shuffled().enumerated().map { index, kind in
                 Choice(
-                    content: .shape(kind, colors[index % colors.count].color),
+                    content: .shape(kind, colors[index % colors.count].color,
+                                    rotation: level >= 4 ? Double([0, 90, 180, 270].randomElement() ?? 0) + Double.random(in: -15...15) : 0),
                     isCorrect: kind == target,
                     spokenName: kind.name,
                     wrongFeedback: "Das ist ein \(kind.name). Wo ist \(target.article) \(target.name)?"
@@ -234,16 +252,31 @@ enum TaskFactory {
         "\(letter), \(letter), \(word)"
     }
 
+    static let easyLetters: Set<String> = ["A", "O", "U", "M", "L", "S", "F"]
+    static let similarLetters: [String: [String]] = [
+        "M": ["N", "L"], "N": ["M", "L"], "L": ["N", "R"], "R": ["L", "H"],
+        "B": ["P", "T"], "P": ["B", "T"], "T": ["K", "P"], "K": ["T", "H"],
+        "S": ["Z", "F"], "Z": ["S", "T"], "F": ["H", "S"], "H": ["F", "K"],
+        "A": ["E", "O"], "E": ["A", "U"], "O": ["U", "A"], "U": ["O", "E"],
+    ]
+
     static func letterTasks(level: Int) -> [QuizTask] {
-        let distractorCount = level == 2 ? 3 : 2
-        let letters = Array(Set(letterWords.map(\.letter))).shuffled().prefix(tasksPerRound)
+        // Stufe 0: gut hörbare Laute (A, O, U, M, L, S, F), Stufe 1: alle Laute, Stufe 2: vier Bilder,
+        // Stufe 3: vier Bilder mit ähnlich klingenden Lauten (M/N, B/P, T/K …).
+        let distractorCount = level >= 2 ? 3 : 2
+        let allLetters = Set(letterWords.map(\.letter))
+        let pool = level == 0 ? allLetters.intersection(easyLetters) : allLetters
+        let letters = Array(pool).shuffled().prefix(tasksPerRound)
         return letters.map { letter in
             let candidates = letterWords.filter { $0.letter == letter }
             let correct = candidates.randomElement() ?? candidates[0]
 
             var usedLetters: Set<String> = [letter]
             var distractors: [LetterWord] = []
-            for word in letterWords.shuffled() where !usedLetters.contains(word.letter) {
+            // Auf der höchsten Stufe zuerst die ähnlich klingenden Laute als Ablenker.
+            let similar = level >= 3 ? (similarLetters[letter] ?? []) : []
+            let ordered = letterWords.filter { similar.contains($0.letter) }.shuffled() + letterWords.shuffled()
+            for word in ordered where !usedLetters.contains(word.letter) {
                 distractors.append(word)
                 usedLetters.insert(word.letter)
                 if distractors.count == distractorCount { break }
@@ -344,7 +377,9 @@ enum TaskFactory {
             case 0: return groupComparison(item: item, tricky: false, allowSame: false)
             case 1: return groupComparison(item: item, tricky: true, allowSame: index % 3 == 2)
             // Abwechselnd Ziffern und Täuschbilder, damit die Mengen nicht vergessen werden.
-            default: return index.isMultiple(of: 2) ? numberComparison() : groupComparison(item: item, tricky: true, allowSame: false)
+            case 2: return index.isMultiple(of: 2) ? numberComparison(upTo: 20) : groupComparison(item: item, tricky: true, allowSame: false)
+            // Zweistellige Zahlen, gern als Zahlendreher (47 oder 74?).
+            default: return numberComparison(upTo: 99)
             }
         }
     }
@@ -396,12 +431,14 @@ enum TaskFactory {
         )
     }
 
-    private static func numberComparison() -> QuizTask {
+    private static func numberComparison(upTo upper: Int) -> QuizTask {
         var a = 0, b = 0
         repeat {
-            a = Int.random(in: 1...20)
-            b = Int.random(in: 1...20)
-        } while a == b
+            a = Int.random(in: (upper > 20 ? 12 : 1)...upper)
+            let reversed = (a % 10) * 10 + a / 10
+            // Bei zweistelligen Zahlen oft der Zahlendreher als Gegenstück.
+            b = upper > 20 && a % 10 != 0 && Bool.random() ? reversed : Int.random(in: (upper > 20 ? 12 : 1)...upper)
+        } while a == b || b < 1
         let askBigger = Bool.random()
         let target = askBigger ? max(a, b) : min(a, b)
         let choices = [a, b].map { value in
@@ -416,7 +453,7 @@ enum TaskFactory {
             prompt: .empty,
             instruction: askBigger ? biggerNumberQuestion : smallerNumberQuestion,
             choices: choices,
-            correctFeedback: "\(Phrases.numberWords[target].capitalized)! \(askBigger ? biggerNumberAnswer : smallerNumberAnswer)"
+            correctFeedback: "\(NumberBuilder.word(target).capitalized)! \(askBigger ? biggerNumberAnswer : smallerNumberAnswer)"
         )
     }
 
@@ -589,7 +626,7 @@ enum TaskFactory {
 
 extension TaskFactory {
     /// Größte Zahl je Stufe; ab Stufe 2 auch rückwärts.
-    static let missingNumberLimits = [10, 20, 20]
+    static let missingNumberLimits = [10, 20, 20, 50, 99]
     static let countBackwards = "Hier zählen wir rückwärts!"
     static let countFromStart = "Zähl noch einmal von vorne!"
 
@@ -599,7 +636,7 @@ extension TaskFactory {
         return (0..<tasksPerRound).map { _ in
             let start = Int.random(in: 1...(upper - length + 1))
             var numbers = Array(start..<(start + length))
-            let backwards = level == 2 && Bool.random()
+            let backwards = level >= 2 && Bool.random()
             if backwards { numbers.reverse() }
             // Nie die erste Zahl weglassen – die Reihe braucht einen Anfang.
             let gap = Int.random(in: 1..<length)
@@ -623,7 +660,7 @@ extension TaskFactory {
                 prompt: .numberLine(line),
                 instruction: backwards ? "Welche Zahl fehlt? \(countBackwards)" : "Welche Zahl fehlt?",
                 choices: choices,
-                correctFeedback: "\(Phrases.numberWords[answer].capitalized)!"
+                correctFeedback: "\(NumberBuilder.word(answer).capitalized)!"
             )
         }
     }
@@ -650,6 +687,7 @@ extension TaskFactory {
         [.on, .under, .beside],
         [.inFront, .behind, .beside],
         [.left, .right, .on],
+        SpatialPosition.allCases,
     ]
 
     static func positionQuestion(_ animal: PositionAnimal) -> String {
@@ -669,9 +707,18 @@ extension TaskFactory {
         let targets = varied(positions, count: tasksPerRound)
         let animals = varied(positionAnimals, count: tasksPerRound)
         return zip(targets, animals).map { target, animal in
-            let others = positions.filter { $0 != target }.shuffled().prefix(2)
+            // „Unter“ wäre unter einer Tischdecke unsichtbar – nie zusammen mit vor/hinter zeigen.
+            let compatible = positions.filter { other in
+                other != target && !((other == .under && target.needsTablecloth) || (target == .under && other.needsTablecloth))
+            }
+            var others: [SpatialPosition] = []
+            for other in compatible.shuffled() where others.count < 2 {
+                if other.needsTablecloth && others.contains(.under) { continue }
+                if other == .under && others.contains(where: \.needsTablecloth) { continue }
+                others.append(other)
+            }
             let options = ([target] + others).shuffled()
-            let tablecloth = positions.contains { $0.needsTablecloth }
+            let tablecloth = options.contains { $0.needsTablecloth }
             let choices = options.map { position in
                 Choice(
                     content: .scene(animal: animal.emoji, position: position, tablecloth: tablecloth),

@@ -13,7 +13,7 @@ struct MemoryGameView: View {
     let onExit: () -> Void
 
     /// Paare je Schwierigkeitsstufe.
-    static let pairCounts = [4, 6, 8]
+    static let pairCounts = [4, 6, 8, 10, 12]
     static let animals: [(emoji: String, name: String)] = [
         ("🐶", "Hund"), ("🐱", "Katze"), ("🐭", "Maus"), ("🐰", "Hase"),
         ("🦊", "Fuchs"), ("🐻", "Bär"), ("🐼", "Panda"), ("🐸", "Frosch"),

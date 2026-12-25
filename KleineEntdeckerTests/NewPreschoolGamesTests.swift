@@ -26,8 +26,13 @@ final class NewPreschoolGamesTests: XCTestCase {
                 for choice in task.choices {
                     guard case let .scene(_, position, tablecloth) = choice.content else { return XCTFail("Kein Bild") }
                     XCTAssertTrue(TaskFactory.positionLevels[level].contains(position))
-                    // Vor/hinter nur mit Tischdecke, sonst wäre „vor“ kaum von „unter“ zu unterscheiden.
-                    XCTAssertEqual(tablecloth, level == 1)
+                    // Vor/hinter nur mit Tischdecke, und dann nie zusammen mit „unter“ (wäre verdeckt).
+                    let positions = task.choices.compactMap { choice -> SpatialPosition? in
+                        if case let .scene(_, position, _) = choice.content { return position }
+                        return nil
+                    }
+                    XCTAssertEqual(tablecloth, positions.contains { $0.needsTablecloth })
+                    XCTAssertFalse(tablecloth && positions.contains(.under))
                 }
             }
         }

@@ -23,6 +23,12 @@ enum Game: String, CaseIterable, Identifiable {
         switch self {
         case .blocks: return BlockPuzzles.levels.count - 1
         case .patterns: return TaskFactory.patternUnits.count - 1
+        case .memory: return MemoryGameView.pairCounts.count - 1
+        case .shapes: return 4
+        case .missingNumber: return TaskFactory.missingNumberLimits.count - 1
+        case .counting: return TaskFactory.countingLimits.count - 1
+        case .colors, .letters, .moreLess: return 3
+        case .positions: return TaskFactory.positionLevels.count - 1
         default: return 2
         }
     }

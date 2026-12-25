@@ -1,3 +1,12 @@
-Bausteine: Steine lassen sich jetzt zuverlässig ziehen und rasten auch ein, wenn sie knapp neben der Lücke losgelassen werden. Vorher konnte ein Stein in seltenen Fällen auf dem Bildschirm hängen bleiben.
+Die Spiele wachsen jetzt länger mit – mit neuen, schwereren Stufen:
+• Muster: bis zu Mustern aus vier Teilen
+• Memory: bis zu 12 Paaren
+• Formen: ähnliche Formen (Kreis oder Oval?) und gedrehte Formen
+• Farben: ähnliche Farben nebeneinander
+• Buchstaben: ähnlich klingende Laute (M oder N?)
+• Zählen: bis 20 mit ganz knappen Antworten
+• Welche Zahl fehlt?: Zahlenreihen bis 99
+• Mehr oder weniger?: zweistellige Zahlen vergleichen (47 oder 74?)
+• Oben, unten, neben: alle Begriffe gemischt
 
-Muster: Das Spiel wächst jetzt in fünf Stufen mit – bis zu Mustern aus vier Teilen.
+Bausteine: Steine lassen sich jetzt zuverlässig ziehen und rasten auch ein, wenn sie knapp neben der Lücke losgelassen werden.

@@ -18,6 +18,19 @@ enum ShapeKind: String, CaseIterable {
         }
     }
 
+    /// Formen, die man leicht verwechselt – für die höchsten Stufen.
+    var similar: [ShapeKind] {
+        switch self {
+        case .circle: return [.oval, .heart, .square]
+        case .oval: return [.circle, .rectangle, .heart]
+        case .square: return [.rectangle, .circle, .triangle]
+        case .rectangle: return [.square, .oval, .triangle]
+        case .triangle: return [.star, .heart, .square]
+        case .star: return [.triangle, .heart, .circle]
+        case .heart: return [.circle, .star, .triangle]
+        }
+    }
+
     var article: String {
         switch self {
         case .circle, .star: return "der"
@@ -34,7 +47,7 @@ struct NamedColor: Hashable {
 enum ChoiceContent: Hashable {
     case number(Int)
     case color(Color, symbol: String)
-    case shape(ShapeKind, Color)
+    case shape(ShapeKind, Color, rotation: Double = 0)
     case emoji(String)
     /// Eine Gruppe gleicher Bilder (Mehr oder weniger?).
     /// `spread`: groß und weit verteilt (Täuschbild). `variant` unterscheidet zwei gleich große Gruppen.
