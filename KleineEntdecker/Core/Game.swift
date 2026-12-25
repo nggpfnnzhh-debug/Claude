@@ -20,7 +20,11 @@ enum Game: String, CaseIterable, Identifiable {
     /// Höchste Schwierigkeitsstufe (0 = leicht). Die App passt die Stufe automatisch an.
     var maxLevel: Int {
         // Bausteine wachsen länger mit: von 2 Steinen bis 6 Steine mit sich berührenden Lücken.
-        self == .blocks ? BlockPuzzles.levels.count - 1 : 2
+        switch self {
+        case .blocks: return BlockPuzzles.levels.count - 1
+        case .patterns: return TaskFactory.patternUnits.count - 1
+        default: return 2
+        }
     }
 
     var title: String {
@@ -114,7 +118,7 @@ enum Game: String, CaseIterable, Identifiable {
         case .letters:
             return "Anlaute hören und erste Buchstaben kennenlernen. Die Buchstaben werden – wie in Kita und Schule – als Laut mit einem Ankerwort gesprochen: „M, M, Mama“ statt „Em“."
         case .patterns:
-            return "Regelmäßigkeiten erkennen und fortsetzen – eine Grundlage für mathematisches und logisches Denken."
+            return "Regelmäßigkeiten erkennen und fortsetzen – eine Grundlage für mathematisches und logisches Denken. In fünf Stufen von einfachen Wechseln (rot, blau, rot, blau) bis zu Mustern aus vier Teilen."
         case .blocks:
             return "Formen drehen und einpassen – wie Tetris, aber ohne Zeitdruck und ohne „Game over“. Ihr Kind trainiert räumliches Vorstellungsvermögen (mentale Rotation) und das Zusammenspiel von Teil und Ganzem. In sechs Stufen: von zwei Steinen in passender Lage über Drehen und einen Stein, der nirgends passt, bis zu sechs Steinen, deren Lücken sich berühren."
         case .memory:

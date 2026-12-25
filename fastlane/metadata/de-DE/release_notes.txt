@@ -1,1 +1,3 @@
 Bausteine: Steine lassen sich jetzt zuverlässig ziehen und rasten auch ein, wenn sie knapp neben der Lücke losgelassen werden. Vorher konnte ein Stein in seltenen Fällen auf dem Bildschirm hängen bleiben.
+
+Muster: Das Spiel wächst jetzt in fünf Stufen mit – bis zu Mustern aus vier Teilen.

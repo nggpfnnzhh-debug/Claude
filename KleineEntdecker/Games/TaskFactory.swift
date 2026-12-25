@@ -277,17 +277,22 @@ enum TaskFactory {
         ["🚗", "🚂", "✈️", "🚲"],
     ]
 
-    /// Je Stufe steigende Schwierigkeit: AB → AAB/ABB → ABC/AABB.
+    /// Je Stufe steigende Schwierigkeit – jede Stufe ohne die leichtesten Muster der vorigen:
+    /// AB → AAB/ABB → ABC/AABB → ABAC/AABC/ABCC → ABCD/ABCB/AABBC.
     static let patternUnits: [[[Int]]] = [
-        [[0, 1], [0, 1], [0, 1], [0, 0, 1], [0, 0, 1]],
-        [[0, 1], [0, 1], [0, 0, 1], [0, 1, 1], [0, 1, 2]],
-        [[0, 1], [0, 0, 1], [0, 1, 1], [0, 1, 2], [0, 0, 1, 1]],
+        [[0, 1], [0, 1], [0, 1], [0, 0, 1], [0, 1, 1]],
+        [[0, 0, 1], [0, 1, 1], [0, 1, 2], [0, 0, 1], [0, 1]],
+        [[0, 1, 2], [0, 0, 1, 1], [0, 1, 1], [0, 1, 2], [0, 0, 1]],
+        [[0, 1, 0, 2], [0, 0, 1, 2], [0, 1, 2, 2], [0, 0, 1, 1], [0, 1, 2]],
+        [[0, 1, 2, 3], [0, 1, 2, 1], [0, 0, 1, 1, 2], [0, 1, 0, 2], [0, 0, 1, 2]],
     ]
 
     static func patternTasks(level: Int) -> [QuizTask] {
-        patternUnits[level].map { unit in
+        // Gemischt, damit nicht immer das leichteste Muster zuerst kommt.
+        patternUnits[level].shuffled().map { unit in
             let theme = (patternThemes.randomElement() ?? patternThemes[0]).shuffled()
-            let shownLength = unit.count == 2 ? 5 : 6
+            // Mindestens zwei volle Wiederholungen, damit die Regel erkennbar ist.
+            let shownLength = unit.count == 2 ? 5 : max(6, unit.count * 2)
             let sequence = (0...shownLength).map { theme[unit[$0 % unit.count]] }
             let shown = Array(sequence.prefix(shownLength))
             let answer = sequence[shownLength]
