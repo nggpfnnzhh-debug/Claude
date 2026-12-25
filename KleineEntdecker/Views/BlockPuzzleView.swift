@@ -167,6 +167,11 @@ struct BlockPuzzleView: View {
                         RoundedRectangle(cornerRadius: 10)
                             .stroke(hint?.piece == piece.id ? Color.yellow : Color.clear, lineWidth: 4)
                     )
+                    .scaleEffect(isDragging ? boardCell / cell : 1)
+                    .offset(isDragging ? (drag?.translation ?? .zero) : .zero)
+                    // Erst NACH Vergrößern und Verschieben messen: So bleibt der gemessene Platz der Ruheplatz
+                    // des Steins. Vorher gemessen wanderte er beim Ziehen mit – die Verschiebung zählte dann
+                    // doppelt und der Stein rastete nie ein.
                     .background(
                         GeometryReader { proxy in
                             Color.clear
@@ -174,8 +179,6 @@ struct BlockPuzzleView: View {
                                 .onChange(of: proxy.frame(in: .named(space))) { pieceFrames[piece.id] = $0 }
                         }
                     )
-                    .scaleEffect(isDragging ? boardCell / cell : 1)
-                    .offset(isDragging ? (drag?.translation ?? .zero) : .zero)
                     .zIndex(isDragging ? 1 : 0)
                     .frame(height: cell * 4 + 12)
                     .contentShape(Rectangle())
