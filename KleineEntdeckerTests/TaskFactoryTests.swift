@@ -233,15 +233,16 @@ final class ProgressStoreTests: XCTestCase {
         let (store, defaults, suite) = try makeStore()
         defer { defaults.removePersistentDomain(forName: suite) }
 
-        XCTAssertEqual(store.level(for: .colors), 0)
-        store.completeRound(for: .colors, result: RoundResult(firstTry: 5, total: 5))
-        XCTAssertEqual(store.level(for: .colors), 1)
-        store.completeRound(for: .colors, result: RoundResult(firstTry: 4, total: 5))
-        XCTAssertEqual(store.level(for: .colors), 2)
-        store.completeRound(for: .colors, result: RoundResult(firstTry: 5, total: 5))
-        XCTAssertEqual(store.level(for: .colors), 2, "nicht über die höchste Stufe hinaus")
-        store.completeRound(for: .colors, result: RoundResult(firstTry: 1, total: 5))
-        XCTAssertEqual(store.level(for: .colors), 1, "bei Schwierigkeiten wieder leichter")
+        XCTAssertEqual(Game.clock.maxLevel, 2)
+        XCTAssertEqual(store.level(for: .clock), 0)
+        store.completeRound(for: .clock, result: RoundResult(firstTry: 5, total: 5))
+        XCTAssertEqual(store.level(for: .clock), 1)
+        store.completeRound(for: .clock, result: RoundResult(firstTry: 4, total: 5))
+        XCTAssertEqual(store.level(for: .clock), 2)
+        store.completeRound(for: .clock, result: RoundResult(firstTry: 5, total: 5))
+        XCTAssertEqual(store.level(for: .clock), 2, "nicht über die höchste Stufe hinaus")
+        store.completeRound(for: .clock, result: RoundResult(firstTry: 1, total: 5))
+        XCTAssertEqual(store.level(for: .clock), 1, "bei Schwierigkeiten wieder leichter")
     }
 
     func testTipsListPracticeGamesFirst() throws {
