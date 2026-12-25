@@ -8,13 +8,13 @@ struct Seasonal: Equatable {
     }
 
     enum Festival: String, CaseIterable {
-        case halloween, advent, nikolaus, christmas, newYear
+        case halloween, advent, nikolaus, christmas, silvester, newYear
     }
 
     var season: Season
     /// Ein Fest, das gerade bevorsteht oder heute ist.
     var festival: Festival?
-    /// `true` am Festtag selbst, `false` in den Tagen davor (Silvester: `false`, Neujahr: `true`).
+    /// `true` am Festtag selbst, `false` in den Tagen davor (z. B. 27.–30.12. vor Silvester).
     var isFestivalDay = false
     /// Brennende Kerzen am Adventskranz (0 außerhalb der Adventszeit).
     var adventCandles = 0
@@ -46,9 +46,12 @@ struct Seasonal: Equatable {
         case (12, 24...26):
             result.festival = .christmas
             result.isFestivalDay = true
-        case (12, 31), (1, 1):
+        case (12, 27...31):
+            result.festival = .silvester
+            result.isFestivalDay = day == 31
+        case (1, 1):
             result.festival = .newYear
-            result.isFestivalDay = month == 1
+            result.isFestivalDay = true
         default:
             if result.adventCandles > 0 { result.festival = .advent }
         }
@@ -90,7 +93,8 @@ struct Seasonal: Equatable {
         variants.append(Seasonal(season: .winter, festival: .nikolaus, isFestivalDay: false, adventCandles: 1))
         variants.append(Seasonal(season: .winter, festival: .nikolaus, isFestivalDay: true, adventCandles: 1))
         variants.append(Seasonal(season: .winter, festival: .christmas, isFestivalDay: true))
-        variants.append(Seasonal(season: .winter, festival: .newYear, isFestivalDay: false))
+        variants.append(Seasonal(season: .winter, festival: .silvester, isFestivalDay: false))
+        variants.append(Seasonal(season: .winter, festival: .silvester, isFestivalDay: true))
         variants.append(Seasonal(season: .winter, festival: .newYear, isFestivalDay: true))
         return variants
     }
@@ -104,7 +108,8 @@ struct Seasonal: Equatable {
         case .advent: return "Es ist Adventszeit! \(Self.candlesText(adventCandles))"
         case .nikolaus: return isFestivalDay ? "Heute ist Nikolaus!" : "Morgen ist Nikolaus!"
         case .christmas: return "Frohe Weihnachten!"
-        case .newYear: return isFestivalDay ? "Frohes neues Jahr!" : "Heute ist Silvester!"
+        case .silvester: return isFestivalDay ? "Heute ist Silvester!" : "Bald ist Silvester!"
+        case .newYear: return "Frohes neues Jahr!"
         case nil: return nil
         }
     }
@@ -126,6 +131,18 @@ struct Seasonal: Equatable {
         ("🎄", "Tannenbaum"), ("🎁", "Geschenk"), ("🕯️", "Kerze"), ("🍪", "Keks"),
     ]
 
+    /// Glücksbringer zu Silvester und Neujahr.
+    private static let luckyCountItems: [TaskFactory.CountItem] = [
+        .init(emoji: "🍀", plural: "Kleeblätter"),
+        .init(emoji: "🍄", plural: "Glückspilze"),
+        .init(emoji: "🎈", plural: "Luftballons"),
+        .init(emoji: "🥨", plural: "Brezeln"),
+    ]
+
+    private static let luckyMemory: [(emoji: String, name: String)] = [
+        ("🍀", "Kleeblatt"), ("🍄", "Glückspilz"), ("🎈", "Luftballon"), ("🎆", "Feuerwerk"),
+    ]
+
     /// Zusätzliche Dinge zum Zählen.
     var countItems: [TaskFactory.CountItem] {
         switch festival {
@@ -138,7 +155,9 @@ struct Seasonal: Equatable {
             ]
         case .advent, .nikolaus, .christmas:
             return Self.christmasCountItems
-        case .newYear, nil:
+        case .silvester, .newYear:
+            return Self.luckyCountItems
+        case nil:
             break
         }
         switch season {
@@ -168,7 +187,9 @@ struct Seasonal: Equatable {
             return [("🎃", "Kürbis"), ("🦇", "Fledermaus"), ("👻", "Gespenst"), ("🍬", "Bonbon")]
         case .advent, .nikolaus, .christmas:
             return Self.christmasMemory
-        case .newYear, nil:
+        case .silvester, .newYear:
+            return Self.luckyMemory
+        case nil:
             break
         }
         switch season {
@@ -188,7 +209,8 @@ struct Seasonal: Equatable {
         case .advent: return ["❄️", "⭐️"]
         case .nikolaus: return ["❄️", "🍪", "⭐️"]
         case .christmas: return ["❄️", "⭐️", "🎄"]
-        case .newYear: return ["✨", "🎆"]
+        case .silvester: return ["✨", "🎆", "🎈"]
+        case .newYear: return ["✨", "🍀", "🎈"]
         case nil: break
         }
         switch season {
@@ -205,7 +227,7 @@ struct Seasonal: Equatable {
         case .halloween: return "🎃"
         case .nikolaus: return "🥾"
         case .christmas: return "🎁"
-        case .newYear: return "🎉"
+        case .silvester, .newYear: return "🎉"
         case .advent, nil: return season == .winter || festival == .advent ? "🧣" : nil
         }
     }

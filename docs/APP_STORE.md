@@ -117,7 +117,7 @@ FÜR ELTERN
 SICHER & DATENSPARSAM
 • Keine Werbung
 • Keine In-App-Käufe
-• Keine Links nach außen
+• Keine Links nach außen für Kinder (nur im Elternbereich: App bewerten)
 • Keine Datenerhebung, kein Tracking
 • Funktioniert komplett offline
 ```

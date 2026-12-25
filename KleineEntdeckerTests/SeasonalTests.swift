@@ -59,6 +59,8 @@ final class SeasonalTests: XCTestCase {
         XCTAssertEqual(Seasonal.at(date(12, 5), calendar: berlin).announcement, "Morgen ist Nikolaus!")
         XCTAssertEqual(Seasonal.at(date(12, 6), calendar: berlin).announcement, "Heute ist Nikolaus!")
         XCTAssertEqual(Seasonal.at(date(12, 24), calendar: berlin).festival, .christmas)
+        XCTAssertEqual(Seasonal.at(date(12, 27), calendar: berlin).announcement, "Bald ist Silvester!")
+        XCTAssertEqual(Seasonal.at(date(12, 30), calendar: berlin).festival, .silvester)
         XCTAssertEqual(Seasonal.at(date(12, 31), calendar: berlin).announcement, "Heute ist Silvester!")
         XCTAssertEqual(Seasonal.at(date(1, 1), calendar: berlin).announcement, "Frohes neues Jahr!")
         XCTAssertNil(Seasonal.at(date(1, 2), calendar: berlin).festival)

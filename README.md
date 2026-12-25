@@ -24,7 +24,7 @@ leuchtet ein Stern in Huhus Sternenhimmel. Die Schwierigkeit passt sich automati
 
 - **Elternbereich** (gesichert durch eine Rechenaufgabe): Name des Kindes, Fördertipps je Spiel, Pausen-Erinnerung, Fortschritt.
 - **Fördertipps**: Die App merkt sich nur lokal, wie oft beim ersten Versuch richtig geantwortet wird, und zeigt Spiele mit Übungsbedarf zuerst.
-- **Datenschutz**: keine Werbung, keine In-App-Käufe, keine Links, kein Tracking, keine Netzwerkzugriffe.
+- **Datenschutz**: keine Werbung, keine In-App-Käufe, keine Links für Kinder (nur „App bewerten“ im Elternbereich), kein Tracking, keine Netzwerkzugriffe.
 
 ## Entwicklung
 

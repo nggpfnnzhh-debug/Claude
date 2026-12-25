@@ -97,19 +97,21 @@ NICKNAMES = [("Biene", "Kleine"), ("Bär", "Kleiner"), ("Fuchs", "Kleiner"), ("M
              ("Drache", "Kleiner"), ("Einhorn", "Kleines"), ("Pinguin", "Kleiner"), ("Igel", "Kleiner"),
              ("Tiger", "Kleiner"), ("Katze", "Kleine"), ("Frosch", "Kleiner"), ("Dino", "Kleiner"),
              ("Hase", "Kleiner"), ("Löwe", "Kleiner"), ("Schildkröte", "Kleine")]
-# „Huhus Jahr“ (Seasonal.swift): Herbst und Halloween
+# „Huhus Jahr“ (Seasonal.swift): Herbst, Halloween, Winter, Weihnachten, Silvester
 SEASONAL_COUNT_PLURALS = ["Kürbisse", "Fledermäuse", "Gespenster", "Bonbons",
                           "Blätter", "Kastanien", "Pilze", "Igel",
                           "Geschenke", "Kerzen", "Kekse", "Tannenbäume",
-                          "Schneemänner", "Schneeflocken", "Handschuhe", "Schlitten"]
+                          "Schneemänner", "Schneeflocken", "Handschuhe", "Schlitten",
+                          "Kleeblätter", "Glückspilze", "Luftballons", "Brezeln"]
 SEASONAL_MEMORY = ["Kürbis", "Fledermaus", "Gespenst", "Bonbon", "Igel", "Eichhörnchen", "Pilz", "Kastanie",
-                   "Tannenbaum", "Geschenk", "Kerze", "Keks", "Schneemann", "Handschuh", "Schlitten", "Pinguin"]
+                   "Tannenbaum", "Geschenk", "Kerze", "Keks", "Schneemann", "Handschuh", "Schlitten", "Pinguin",
+                   "Kleeblatt", "Glückspilz", "Luftballon", "Feuerwerk"]
 SEASONAL_ANNOUNCEMENTS = ["Bald ist Halloween!", "Heute ist Halloween!",
                           "Es ist Adventszeit!", "Am Adventskranz brennt schon eine Kerze.",
                           "Am Adventskranz brennen schon zwei Kerzen.", "Am Adventskranz brennen schon drei Kerzen.",
                           "Am Adventskranz brennen schon vier Kerzen.",
                           "Morgen ist Nikolaus!", "Heute ist Nikolaus!", "Frohe Weihnachten!",
-                          "Heute ist Silvester!", "Frohes neues Jahr!"]
+                          "Bald ist Silvester!", "Heute ist Silvester!", "Frohes neues Jahr!"]
 
 # Welche Zahl fehlt?, Oben/unten/neben, Bildergeschichten (TaskFactory.swift, Stories.swift)
 MISSING_NUMBER = ["Welche Zahl fehlt?", "Hier zählen wir rückwärts!", "Zähl noch einmal von vorne!",

@@ -99,6 +99,7 @@ struct ParentArea: View {
 struct ParentSettingsView: View {
     @EnvironmentObject private var progress: ProgressStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @AppStorage(SettingsKey.speechEnabled) private var speechEnabled = true
     @AppStorage(SettingsKey.seasonalThemes) private var seasonalThemes = true
     @AppStorage(SettingsKey.breakMinutes) private var breakMinutes = SettingsDefault.breakMinutes
@@ -118,6 +119,9 @@ struct ParentSettingsView: View {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: Date())).day ?? 0
         return "vor \(days) Tagen"
     }
+
+    /// Öffnet im App Store direkt das Formular „Bewertung schreiben“.
+    static let reviewURL = URL(string: "https://apps.apple.com/app/id6823758861?action=write-review")!
 
     private var appVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
@@ -234,8 +238,20 @@ struct ParentSettingsView: View {
                     Text("Für jede geschaffte Runde leuchtet ein Stern in Huhus Sternenhimmel – unabhängig davon, wie viele Versuche Ihr Kind gebraucht hat.")
                 }
 
+                Section {
+                    Button {
+                        openURL(Self.reviewURL)
+                    } label: {
+                        Label("Huhu Eule bewerten", systemImage: "star.bubble")
+                    }
+                } header: {
+                    Text("Gefällt Ihnen Huhu Eule?")
+                } footer: {
+                    Text("Eine Bewertung im App Store hilft anderen Familien, Huhu zu finden – und uns, die App weiter zu verbessern. Vielen Dank! Der Knopf öffnet den App Store.")
+                }
+
                 Section("Datenschutz") {
-                    Text("Keine Werbung, keine In-App-Käufe, keine Links nach außen, kein Tracking. Es werden keine Daten erhoben oder übertragen – Fortschritt und Name bleiben auf diesem Gerät.")
+                    Text("Keine Werbung, keine In-App-Käufe, kein Tracking. Für Kinder gibt es keine Links nach außen – nur hier im geschützten Elternbereich führt „Huhu Eule bewerten“ in den App Store. Es werden keine Daten erhoben oder übertragen – Fortschritt und Name bleiben auf diesem Gerät.")
                         .font(.subheadline)
                 }
 
