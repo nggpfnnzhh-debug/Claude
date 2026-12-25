@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 /// Elternschranke (Apple-Vorgabe für die Kategorie „Kinder"): eine Rechenaufgabe,
@@ -100,6 +101,9 @@ struct ParentSettingsView: View {
     @EnvironmentObject private var progress: ProgressStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.requestReview) private var requestReview
+    @AppStorage(SettingsKey.parentAreaVisits) private var parentAreaVisits = 0
+    @AppStorage(SettingsKey.reviewRequestedVersion) private var reviewRequestedVersion = ""
     @AppStorage(SettingsKey.speechEnabled) private var speechEnabled = true
     @AppStorage(SettingsKey.seasonalThemes) private var seasonalThemes = true
     @AppStorage(SettingsKey.breakMinutes) private var breakMinutes = SettingsDefault.breakMinutes
@@ -266,6 +270,16 @@ struct ParentSettingsView: View {
                 }
             }
             .navigationTitle("Elternbereich")
+            .task {
+                parentAreaVisits += 1
+                guard ReviewPrompt.shouldAsk(visits: parentAreaVisits, stars: progress.totalStars,
+                                             lastAskedVersion: reviewRequestedVersion, currentVersion: appVersion) else { return }
+                // Kurz warten, damit sich der Elternbereich erst aufbaut.
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                guard !Task.isCancelled else { return }
+                reviewRequestedVersion = appVersion
+                requestReview()
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fertig") { dismiss() }
