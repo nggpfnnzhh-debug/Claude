@@ -111,175 +111,32 @@ struct ParentSettingsView: View {
     @AppStorage(SettingsKey.childAdjective) private var childAdjective = "Kleine"
     @AppStorage(SettingsKey.childEmoji) private var childEmoji = ChildProfile.defaultEmoji
     @State private var confirmReset = false
-    @State private var previewDay = 1
-    @State private var showCalendarPreview = false
-    @State private var confirmCalendarReset = false
-
-    static func playedText(_ date: Date?) -> String {
-        guard let date else { return "noch nie" }
-        let calendar = Calendar.current
-        if calendar.isDateInToday(date) { return "heute" }
-        if calendar.isDateInYesterday(date) { return "gestern" }
-        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: Date())).day ?? 0
-        return "vor \(days) Tagen"
-    }
+    @State private var calendarPreviewDay: Int?
 
     /// Öffnet im App Store direkt das Formular „Bewertung schreiben“.
     static let reviewURL = URL(string: "https://apps.apple.com/app/id6823758861?action=write-review")!
 
-    private var appVersion: String {
+    static var appVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
+    }
+
+    private var childTitle: String {
+        "\(childEmoji) \(ChildProfile.title(name: childName, adjective: childAdjective))"
     }
 
     var body: some View {
         NavigationStack {
             Form {
+                overviewSection
+                gamesSection
+                settingsSection
+                aboutSection
                 Section {
-                    TextField("Name, z. B. Max", text: $childName)
-                        .textInputAutocapitalization(.words)
-                        .autocorrectionDisabled()
-                    Picker("Anrede", selection: $childAdjective) {
-                        ForEach(ChildProfile.adjectives, id: \.self) { Text($0).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    HStack {
-                        Text("Anzeige")
-                        Spacer()
-                        Text("\(childEmoji) \(ChildProfile.title(name: childName, adjective: childAdjective))")
-                            .foregroundColor(.secondary)
-                    }
-                    if !childName.isEmpty {
-                        Button("Name entfernen", role: .destructive) {
-                            childName = ""
-                            childEmoji = ChildProfile.defaultEmoji
-                        }
-                    }
-                } header: {
-                    Text("Name des Kindes")
-                } footer: {
-                    Text("Ihr Kind kann sich auch selbst einen Tiernamen aussuchen: auf dem Startbildschirm oben links tippen. Tiernamen spricht Huhu laut aus; ein hier eingetippter Name wird nur angezeigt. Der Name bleibt auf diesem Gerät.")
-                }
-                .onChange(of: childName) { newValue in
-                    if newValue.count > ChildProfile.maxNameLength {
-                        childName = String(newValue.prefix(ChildProfile.maxNameLength))
-                    }
-                }
-
-                Section {
-                    ForEach(progress.gamesForTips()) { game in
-                        TipsRow(game: game, needsPractice: progress.needsPractice(game))
-                    }
-                } header: {
-                    Text("Ideen zum gemeinsamen Üben")
-                } footer: {
-                    Text("Die App merkt sich nur auf diesem Gerät, wie oft Ihr Kind beim ersten Versuch richtig liegt, und passt die Schwierigkeit daran an. Kurze Spielrunden sind keine Diagnose – jedes Kind entwickelt sich in seinem eigenen Tempo.")
-                }
-
-                Section {
-                    Toggle("Sprachausgabe", isOn: $speechEnabled)
-                    Toggle("Feste & Jahreszeiten", isOn: $seasonalThemes)
-                    Picker("Pausen-Erinnerung", selection: $breakMinutes) {
-                        Text("Aus").tag(0)
-                        ForEach([10, 15, 20, 30], id: \.self) { minutes in
-                            Text("nach \(minutes) Minuten").tag(minutes)
-                        }
-                    }
-                } header: {
-                    Text("Einstellungen")
-                } footer: {
-                    Text("Die Pausen-Erinnerung unterbricht das Spiel freundlich. Weiterspielen ist nur über die Elternschranke möglich. Kurze Einheiten von 10–15 Minuten sind in diesem Alter ideal.\n\n„Feste & Jahreszeiten“ schmückt die App passend zum Datum, z. B. mit fallenden Blättern im Herbst oder Kürbissen zu Halloween, und bringt passende Motive in die Spiele.")
-                }
-
-                Section {
-                    Stepper("Tag: \(previewDay). Dezember", value: $previewDay, in: 1...26)
-                    Button("Vorschau öffnen") { showCalendarPreview = true }
-                    Button("Geöffnete Türchen zurücksetzen", role: .destructive) { confirmCalendarReset = true }
-                } header: {
-                    Text("Adventskalender")
-                } footer: {
-                    Text("Vom 1. bis 26. Dezember ist der Kalender auf dem Startbildschirm zu sehen. In der Vorschau können Sie jeden Tag ausprobieren – geöffnete Türchen werden dabei nicht gespeichert, die Überraschung für Ihr Kind bleibt also erhalten.")
-                }
-
-                Section {
-                    ForEach(Game.allCases.sorted { (progress.lastPlayed($0) ?? .distantPast) > (progress.lastPlayed($1) ?? .distantPast) }) { game in
-                        HStack {
-                            Text("\(game.icon)  \(game.title)")
-                            Spacer()
-                            Text(Self.playedText(progress.lastPlayed(game)))
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                } header: {
-                    Text("Zuletzt gespielt")
-                } footer: {
-                    Text("Einmal am Tag empfiehlt Huhu auf dem Startbildschirm ein Spiel (leuchtender Rand mit Eule) – bevorzugt eines, das länger nicht gespielt wurde oder bei dem Üben gerade guttut. Ihr Kind darf trotzdem frei wählen.")
-                }
-
-                Section("Was lernt mein Kind?") {
-                    ForEach(Game.allCases) { game in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("\(game.icon)  \(game.title)").font(.headline)
-                            Text(game.parentInfo)
-                                .font(.subheadline)
-                                .foregroundColor(.secondary)
-                        }
-                        .padding(.vertical, 2)
-                    }
-                }
-
-                Section {
-                    HStack {
-                        Text("Gesammelte Sterne")
-                        Spacer()
-                        Text("\(progress.totalStars) ⭐️").foregroundColor(.secondary)
-                    }
-                    Button("Fortschritt zurücksetzen", role: .destructive) {
-                        confirmReset = true
-                    }
-                } header: {
-                    Text("Fortschritt")
-                } footer: {
-                    Text("Für jede geschaffte Runde leuchtet ein Stern in Huhus Sternenhimmel – unabhängig davon, wie viele Versuche Ihr Kind gebraucht hat.")
-                }
-
-                Section {
-                    Button {
-                        openURL(Self.reviewURL)
-                    } label: {
-                        Label("Huhu Eule bewerten", systemImage: "star.bubble")
-                    }
-                } header: {
-                    Text("Gefällt Ihnen Huhu Eule?")
-                } footer: {
-                    Text("Eine Bewertung im App Store hilft anderen Familien, Huhu zu finden – und uns, die App weiter zu verbessern. Vielen Dank! Der Knopf öffnet den App Store.")
-                }
-
-                Section("Datenschutz") {
-                    Text("Keine Werbung, keine In-App-Käufe, kein Tracking. Für Kinder gibt es keine Links nach außen – nur hier im geschützten Elternbereich führt „Huhu Eule bewerten“ in den App Store. Es werden keine Daten erhoben oder übertragen – Fortschritt und Name bleiben auf diesem Gerät.")
-                        .font(.subheadline)
-                }
-
-                Section("Über die App") {
-                    Text("Die Stimme von Huhu ist eine künstliche Stimme, erzeugt mit der Sprachsynthese von Microsoft Azure. Alle Sätze sind fest in der App enthalten – es wird nichts übers Internet geladen.")
-                        .font(.subheadline)
-                    HStack {
-                        Text("Version")
-                        Spacer()
-                        Text(appVersion).foregroundColor(.secondary)
-                    }
+                    Button("Fortschritt zurücksetzen …", role: .destructive) { confirmReset = true }
                 }
             }
             .navigationTitle("Elternbereich")
-            .task {
-                parentAreaVisits += 1
-                guard ReviewPrompt.shouldAsk(visits: parentAreaVisits, stars: progress.totalStars,
-                                             lastAskedVersion: reviewRequestedVersion, currentVersion: appVersion) else { return }
-                // Kurz warten, damit sich der Elternbereich erst aufbaut.
-                try? await Task.sleep(nanoseconds: 1_500_000_000)
-                guard !Task.isCancelled else { return }
-                reviewRequestedVersion = appVersion
-                requestReview()
-            }
+            .task { await askForReviewIfDue() }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fertig") { dismiss() }
@@ -291,47 +148,293 @@ struct ParentSettingsView: View {
                     EnglishWords.resetProgress()
                 }
             } message: {
-                Text("Sterne, Schwierigkeitsstufen und Übungsergebnisse werden gelöscht.")
-            }
-            .confirmationDialog("Alle geöffneten Türchen wieder schließen?", isPresented: $confirmCalendarReset, titleVisibility: .visible) {
-                Button("Türchen schließen", role: .destructive) { AdventCalendar.resetOpenedDoors() }
+                Text("Sterne, Schwierigkeitsstufen und Übungsergebnisse aller Spiele werden gelöscht.")
             }
         }
         // Außerhalb des Formulars: In einer Formularzeile verschwindet ein Vollbild sofort wieder.
-        .fullScreenCover(isPresented: $showCalendarPreview) {
-            AdventCalendarView(today: previewDay, isPreview: true) {
+        .fullScreenCover(item: Binding(
+            get: { calendarPreviewDay.map(PreviewDay.init) },
+            set: { calendarPreviewDay = $0?.day }
+        )) { preview in
+            AdventCalendarView(today: preview.day, isPreview: true) {
                 Speaker.shared.stop()
-                showCalendarPreview = false
+                calendarPreviewDay = nil
             }
             .modifier(AdaptiveLayoutScale())
         }
     }
-}
 
-/// Fördertipps für ein Spiel. Spiele mit Übungsbedarf stehen oben und sind freundlich markiert.
-private struct TipsRow: View {
-    let game: Game
-    let needsPractice: Bool
+    // MARK: - Abschnitte
 
-    var body: some View {
-        DisclosureGroup {
-            VStack(alignment: .leading, spacing: 8) {
-                ForEach(game.tips, id: \.self) { tip in
-                    Label(tip, systemImage: "lightbulb")
-                        .font(.subheadline)
-                }
+    private var overviewSection: some View {
+        Section("Überblick") {
+            HStack {
+                Text(childTitle).font(.headline)
+                Spacer()
+                Text("\(progress.totalStars) ⭐️").foregroundColor(.secondary)
             }
-            .padding(.vertical, 4)
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(game.icon)  \(game.title)")
-                if needsPractice {
-                    Text("Hier macht gemeinsames Üben gerade besonders Spaß")
-                        .font(.caption)
+            let today = ParentOverview.playedToday(progress)
+            Label(today.isEmpty ? "Heute noch nicht gespielt"
+                                : "Heute: " + today.map(\.title).joined(separator: ", "),
+                  systemImage: "calendar")
+                .foregroundColor(today.isEmpty ? .secondary : .primary)
+            ForEach(ParentOverview.practiceGames(progress).prefix(2)) { game in
+                NavigationLink {
+                    GameParentDetail(game: game)
+                } label: {
+                    Label("Gemeinsam üben: \(game.icon) \(game.title)", systemImage: "lightbulb")
                         .foregroundColor(.orange)
                 }
             }
         }
+    }
+
+    private var gamesSection: some View {
+        Section {
+            ForEach(ParentOverview.gamesByLastPlayed(progress)) { game in
+                NavigationLink {
+                    GameParentDetail(game: game)
+                } label: {
+                    GameParentRow(game: game)
+                }
+            }
+        } header: {
+            Text("Spiele")
+        } footer: {
+            Text("Die Schwierigkeit passt sich automatisch an. Antippen für Lerninhalte und Ideen zum gemeinsamen Üben.")
+        }
+    }
+
+    private var settingsSection: some View {
+        Section {
+            NavigationLink {
+                ChildNameSettings()
+            } label: {
+                HStack {
+                    Text("Name des Kindes")
+                    Spacer()
+                    Text(childTitle).foregroundColor(.secondary).lineLimit(1)
+                }
+            }
+            Toggle("Sprachausgabe", isOn: $speechEnabled)
+            Toggle("Feste & Jahreszeiten", isOn: $seasonalThemes)
+            Picker("Pausen-Erinnerung", selection: $breakMinutes) {
+                Text("Aus").tag(0)
+                ForEach([10, 15, 20, 30], id: \.self) { minutes in
+                    Text("nach \(minutes) Minuten").tag(minutes)
+                }
+            }
+            if ParentOverview.showsAdventCalendar() {
+                NavigationLink {
+                    AdventCalendarSettings { calendarPreviewDay = $0 }
+                } label: {
+                    Label("Adventskalender", systemImage: "gift")
+                }
+            }
+        } header: {
+            Text("Einstellungen")
+        } footer: {
+            Text("Nach der Pause geht es nur über die Elternschranke weiter. Ideal sind 10–15 Minuten am Stück.")
+        }
+    }
+
+    private var aboutSection: some View {
+        Section("Über Huhu Eule") {
+            Button {
+                openURL(Self.reviewURL)
+            } label: {
+                Label("Huhu Eule im App Store bewerten", systemImage: "star.bubble")
+            }
+            NavigationLink {
+                AboutAppView()
+            } label: {
+                Label("Datenschutz & Stimme", systemImage: "hand.raised")
+            }
+            HStack {
+                Text("Version")
+                Spacer()
+                Text(Self.appVersion).foregroundColor(.secondary)
+            }
+        }
+    }
+
+    // MARK: - Bewertung
+
+    private func askForReviewIfDue() async {
+        parentAreaVisits += 1
+        guard ReviewPrompt.shouldAsk(visits: parentAreaVisits, stars: progress.totalStars,
+                                     lastAskedVersion: reviewRequestedVersion, currentVersion: Self.appVersion) else { return }
+        // Kurz warten, damit sich der Elternbereich erst aufbaut.
+        try? await Task.sleep(nanoseconds: 1_500_000_000)
+        guard !Task.isCancelled else { return }
+        reviewRequestedVersion = Self.appVersion
+        requestReview()
+    }
+}
+
+private struct PreviewDay: Identifiable {
+    let day: Int
+    var id: Int { day }
+}
+
+/// Eine Zeile in der Spieleliste: Name, Stufe, zuletzt gespielt.
+private struct GameParentRow: View {
+    @EnvironmentObject private var progress: ProgressStore
+    let game: Game
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(game.icon)  \(game.title)")
+                Text("\(ParentOverview.levelText(game, progress: progress)) · \(ParentOverview.playedText(progress.lastPlayed(game)))")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            Spacer()
+            if progress.needsPractice(game) {
+                Image(systemName: "lightbulb.fill")
+                    .foregroundColor(.orange)
+                    .accessibilityLabel("Gemeinsam üben")
+            }
+        }
+    }
+}
+
+/// Alles zu einem Spiel: Lernstand, was es fördert und Ideen zum gemeinsamen Üben.
+private struct GameParentDetail: View {
+    @EnvironmentObject private var progress: ProgressStore
+    let game: Game
+
+    var body: some View {
+        Form {
+            Section {
+                row("Schwierigkeit", ParentOverview.levelText(game, progress: progress))
+                row("Sterne", "\(progress.stars(for: game)) ⭐️")
+                row("Zuletzt gespielt", ParentOverview.playedText(progress.lastPlayed(game)))
+                row("Beim ersten Versuch richtig",
+                    ParentOverview.firstTryText(game, progress: progress) ?? "noch zu wenig gespielt")
+            } header: {
+                Text("Lernstand")
+            } footer: {
+                if progress.needsPractice(game) {
+                    Text("Hier macht gemeinsames Üben gerade besonders Spaß. Kurze Spielrunden sind keine Diagnose – jedes Kind entwickelt sich in seinem eigenen Tempo.")
+                } else {
+                    Text("Ab 8 von 10 richtigen Aufgaben wird es schwerer, unter 5 von 10 wieder leichter.")
+                }
+            }
+
+            Section("Was lernt mein Kind?") {
+                Text(game.parentInfo)
+            }
+
+            Section("Ideen zum gemeinsamen Üben") {
+                ForEach(game.tips, id: \.self) { tip in
+                    Label(tip, systemImage: "lightbulb")
+                }
+            }
+        }
+        .navigationTitle("\(game.icon) \(game.title)")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func row(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Text(value).foregroundColor(.secondary).multilineTextAlignment(.trailing)
+        }
+    }
+}
+
+private struct ChildNameSettings: View {
+    @AppStorage(SettingsKey.childName) private var childName = ""
+    @AppStorage(SettingsKey.childAdjective) private var childAdjective = "Kleine"
+    @AppStorage(SettingsKey.childEmoji) private var childEmoji = ChildProfile.defaultEmoji
+
+    var body: some View {
+        Form {
+            Section {
+                TextField("Name, z. B. Max", text: $childName)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                Picker("Anrede", selection: $childAdjective) {
+                    ForEach(ChildProfile.adjectives, id: \.self) { Text($0).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                HStack {
+                    Text("Anzeige")
+                    Spacer()
+                    Text("\(childEmoji) \(ChildProfile.title(name: childName, adjective: childAdjective))")
+                        .foregroundColor(.secondary)
+                }
+            } footer: {
+                Text("Ihr Kind kann sich auch selbst einen Tiernamen aussuchen: auf dem Startbildschirm oben links tippen. Tiernamen spricht Huhu laut aus, ein eingetippter Name wird nur angezeigt. Der Name bleibt auf diesem Gerät.")
+            }
+            .onChange(of: childName) { newValue in
+                if newValue.count > ChildProfile.maxNameLength {
+                    childName = String(newValue.prefix(ChildProfile.maxNameLength))
+                }
+            }
+
+            if !childName.isEmpty {
+                Section {
+                    Button("Name entfernen", role: .destructive) {
+                        childName = ""
+                        childEmoji = ChildProfile.defaultEmoji
+                    }
+                }
+            }
+        }
+        .navigationTitle("Name des Kindes")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct AdventCalendarSettings: View {
+    let onPreview: (Int) -> Void
+    @State private var previewDay = AdventCalendar.day() ?? 1
+    @State private var confirmReset = false
+
+    var body: some View {
+        Form {
+            Section {
+                Stepper("Tag: \(previewDay). Dezember", value: $previewDay, in: 1...26)
+                Button("Vorschau öffnen") { onPreview(previewDay) }
+            } footer: {
+                Text("Vom 1. bis 26. Dezember ist der Kalender auf dem Startbildschirm zu sehen. In der Vorschau werden geöffnete Türchen nicht gespeichert – die Überraschung bleibt erhalten.")
+            }
+            Section {
+                Button("Geöffnete Türchen zurücksetzen", role: .destructive) { confirmReset = true }
+            }
+        }
+        .navigationTitle("Adventskalender")
+        .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("Alle geöffneten Türchen wieder schließen?", isPresented: $confirmReset, titleVisibility: .visible) {
+            Button("Türchen schließen", role: .destructive) { AdventCalendar.resetOpenedDoors() }
+        }
+    }
+}
+
+private struct AboutAppView: View {
+    var body: some View {
+        Form {
+            Section("Datenschutz") {
+                Text("Keine Werbung, keine In-App-Käufe, kein Tracking. Es werden keine Daten erhoben oder übertragen – Fortschritt und Name bleiben auf diesem Gerät.")
+                Text("Für Kinder gibt es keine Links nach außen. Nur im geschützten Elternbereich führt „Huhu Eule bewerten“ in den App Store.")
+            }
+            Section("Huhus Stimme") {
+                Text("Die Stimme von Huhu ist eine künstliche Stimme, erzeugt mit der Sprachsynthese von Microsoft Azure. Alle Sätze sind fest in der App enthalten – es wird nichts übers Internet geladen.")
+            }
+            Section("Huhus Tipp") {
+                Text("Einmal am Tag empfiehlt Huhu auf dem Startbildschirm ein Spiel (leuchtender Rand mit Eule) – bevorzugt eines, das länger nicht gespielt wurde oder bei dem Üben gerade guttut. Ihr Kind darf trotzdem frei wählen.")
+            }
+            Section("Feste & Jahreszeiten") {
+                Text("Die App schmückt sich passend zum Datum, z. B. mit fallenden Blättern im Herbst, Kürbissen zu Halloween oder Feuerwerk zu Silvester, und bringt passende Motive in die Spiele.")
+            }
+        }
+        .font(.subheadline)
+        .navigationTitle("Über Huhu Eule")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
